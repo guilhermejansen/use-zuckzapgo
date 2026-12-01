@@ -6,7 +6,7 @@
     "api/events-llm.txt": "b0e6515375814309b1ce9590137a89abf773ab3bf97cbeb85e7d42d0bd01801e",
     "api/llm.txt": "7c2a9fa9cd12deb9f6ddd32dea6dcfc25300b9b103f872e1c6f44ff404ed916e",
     "api/network-route-llm.txt": "ba3ba6a04f7e06154a2a0ffe5922affbd1919b57ba3e44b885aaaeb78a5d976d",
-    "api/spec.yml": "f0c9d757ea336cb7f7c6cc3fe2586262ab87db1726d1aaf745e79cd0d9396f95",
+    "api/spec.yml": "4d16e7bc3b5375cb4aa7bfca578b546cffc6bf9a0533a715da332594fab8c40f",
     "api/swagger.json": "047e51c44ff05471d761472133102ffd9b315b7417313e52bc8a4b19474348d3",
     "api/swagger.yaml": "0f3f22526564530c2da07347c5e169f265a5a375600f89d45e832e56f8de39b4",
     "docs/CONFIGURATION.md": "9a283c7dee15d8c327dacd992db4c1d28f3e8cc442aa9e154eb27127d4091c1c",
@@ -29,6 +29,6 @@
   },
   "public_repository": "guilhermejansen/use-zuckzapgo",
   "schema": 1,
-  "source_commit": "6e8de65285ff0cf64c11b32bbbfcf2c0464b4d08",
+  "source_commit": "c10701646dc0da2addc2a460e1eb37a31e7aec2f",
   "version": "2.6.0"
 }

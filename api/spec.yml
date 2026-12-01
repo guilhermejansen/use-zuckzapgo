@@ -62643,6 +62643,35 @@ components:
           type: boolean
           example: true
           description: Optional. Set to true to force emission of API echo events for this specific message, regardless of global or per-session echo settings. When enabled, a synthetic Message event with Info.IsFromAPI=true will be emitted through your configured transports/webhook after the message is successfully sent. This allows individual message-level control over echo behavior, overriding both ECHO_API_MESSAGES_ENABLED (global) and the per-session echo_api_messages setting. Useful for selectively tracking specific API-sent messages through your event pipeline.
+        spoiler:
+          type: boolean
+          example: false
+          description: Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
+        mention_info:
+          type: object
+          description: Optional mention configuration (accepts `mention_info` or `MentionInfo`), including user mentions and `group_mentions` (include `@<group_jid>` with `@g.us` in text/caption).
+          properties:
+            mention_all:
+              type: boolean
+            mentions:
+              type: array
+              items:
+                type: string
+            mentioned_jid:
+              type: array
+              items:
+                type: string
+            group_mentions:
+              type: array
+              items:
+                type: object
+                properties:
+                  group_jid:
+                    type: string
+                    example: 120363403762052650@g.us
+                  group_subject:
+                    type: string
+                    example: ZuckZapGo
         ContextInfo:
           $ref: "#/components/schemas/ContextInfo"
       example:
@@ -62905,6 +62934,35 @@ components:
           type: boolean
           example: true
           description: Optional. Set to true to force emission of API echo events for this specific message, regardless of global or per-session echo settings. When enabled, a synthetic Message event with Info.IsFromAPI=true will be emitted through your configured transports/webhook after the message is successfully sent. This allows individual message-level control over echo behavior, overriding both ECHO_API_MESSAGES_ENABLED (global) and the per-session echo_api_messages setting. Useful for selectively tracking specific API-sent messages through your event pipeline.
+        spoiler:
+          type: boolean
+          example: false
+          description: Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
+        mention_info:
+          type: object
+          description: Optional mention configuration (accepts `mention_info` or `MentionInfo`), including user mentions and `group_mentions` (include `@<group_jid>` with `@g.us` in text/caption).
+          properties:
+            mention_all:
+              type: boolean
+            mentions:
+              type: array
+              items:
+                type: string
+            mentioned_jid:
+              type: array
+              items:
+                type: string
+            group_mentions:
+              type: array
+              items:
+                type: object
+                properties:
+                  group_jid:
+                    type: string
+                    example: 120363403762052650@g.us
+                  group_subject:
+                    type: string
+                    example: ZuckZapGo
         ContextInfo:
           $ref: "#/components/schemas/ContextInfo"
     MessageAudio:
@@ -63002,6 +63060,35 @@ components:
           type: boolean
           example: true
           description: Optional. Set to true to force emission of API echo events for this specific message, regardless of global or per-session echo settings. When enabled, a synthetic Message event with Info.IsFromAPI=true will be emitted through your configured transports/webhook after the message is successfully sent. This allows individual message-level control over echo behavior, overriding both ECHO_API_MESSAGES_ENABLED (global) and the per-session echo_api_messages setting. Useful for selectively tracking specific API-sent messages through your event pipeline.
+        spoiler:
+          type: boolean
+          example: false
+          description: Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
+        mention_info:
+          type: object
+          description: Optional mention configuration (accepts `mention_info` or `MentionInfo`), including user mentions and `group_mentions` (include `@<group_jid>` with `@g.us` in text/caption).
+          properties:
+            mention_all:
+              type: boolean
+            mentions:
+              type: array
+              items:
+                type: string
+            mentioned_jid:
+              type: array
+              items:
+                type: string
+            group_mentions:
+              type: array
+              items:
+                type: object
+                properties:
+                  group_jid:
+                    type: string
+                    example: 120363403762052650@g.us
+                  group_subject:
+                    type: string
+                    example: ZuckZapGo
         ContextInfo:
           $ref: "#/components/schemas/ContextInfo"
     MessagePTV:
@@ -63582,6 +63669,18 @@ components:
           type: boolean
           example: true
           description: Optional. Set to true to force emission of API echo events for this specific message, regardless of global or per-session echo settings. When enabled, a synthetic Message event with Info.IsFromAPI=true will be emitted through your configured transports/webhook after the message is successfully sent. This allows individual message-level control over echo behavior, overriding both ECHO_API_MESSAGES_ENABLED (global) and the per-session echo_api_messages setting. Useful for selectively tracking specific API-sent messages through your event pipeline.
+        audio:
+          type: string
+          example: data:audio/ogg;codecs=opus;base64,T2dnUwACAAAAAAAAAABK
+          description: Optional audio track for an audio sticker (accepts `audio` or `Audio`, base64 data URL or HTTP(S) URL). Supported only in DMs and groups, max 1 MB, MIME types `audio/ogg; codecs=opus`, `audio/mp4`, `audio/m4a`, or `audio/x-m4a`.
+        audio_mime_type:
+          type: string
+          example: audio/ogg; codecs=opus
+          description: Optional MIME type override for the audio sticker track (accepts `audio_mime_type` or `AudioMimeType`).
+        audio_duration:
+          type: integer
+          example: 3
+          description: Optional duration in seconds for the audio sticker track (accepts `audio_duration` or `AudioDuration`). Calculated automatically when omitted.
         ContextInfo:
           $ref: "#/components/schemas/ContextInfo"
     MessageDocument:
@@ -63627,6 +63726,35 @@ components:
           type: boolean
           example: true
           description: Optional. Set to true to force emission of API echo events for this specific message, regardless of global or per-session echo settings. When enabled, a synthetic Message event with Info.IsFromAPI=true will be emitted through your configured transports/webhook after the message is successfully sent. This allows individual message-level control over echo behavior, overriding both ECHO_API_MESSAGES_ENABLED (global) and the per-session echo_api_messages setting. Useful for selectively tracking specific API-sent messages through your event pipeline.
+        spoiler:
+          type: boolean
+          example: false
+          description: Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
+        mention_info:
+          type: object
+          description: Optional mention configuration (accepts `mention_info` or `MentionInfo`), including user mentions and `group_mentions` (include `@<group_jid>` with `@g.us` in text/caption).
+          properties:
+            mention_all:
+              type: boolean
+            mentions:
+              type: array
+              items:
+                type: string
+            mentioned_jid:
+              type: array
+              items:
+                type: string
+            group_mentions:
+              type: array
+              items:
+                type: object
+                properties:
+                  group_jid:
+                    type: string
+                    example: 120363403762052650@g.us
+                  group_subject:
+                    type: string
+                    example: ZuckZapGo
         ContextInfo:
           $ref: "#/components/schemas/ContextInfo"
     DeleteMessage:
@@ -64644,6 +64772,35 @@ components:
               type: boolean
               example: true
               description: Set to true to mention all group members
+        spoiler:
+          type: boolean
+          example: false
+          description: Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
+        mention_info:
+          type: object
+          description: Optional mention configuration (accepts `mention_info` or `MentionInfo`), including user mentions and `group_mentions` (include `@<group_jid>` with `@g.us` in text/caption).
+          properties:
+            mention_all:
+              type: boolean
+            mentions:
+              type: array
+              items:
+                type: string
+            mentioned_jid:
+              type: array
+              items:
+                type: string
+            group_mentions:
+              type: array
+              items:
+                type: object
+                properties:
+                  group_jid:
+                    type: string
+                    example: 120363403762052650@g.us
+                  group_subject:
+                    type: string
+                    example: ZuckZapGo
     GlobalTestEvent:
       type: object
       description: Synthetic event to dispatch. Every field is optional.
