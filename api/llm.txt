@@ -752,7 +752,7 @@ companion binary can complete pairing. There is **no browser extension** — non
 | `GET`  | `/session/passkey/status`   | Poll challenge, confirmation code, and state |
 | `POST` | `/session/passkey/response` | Submit the WebAuthn assertion response (path A) |
 | `POST` | `/session/passkey/confirm`  | Send final confirmation when `skipHandoffUX=false` |
-| `POST` | `/session/import`           | Import an existing web.whatsapp.com session (path B, BETA) |
+| `POST` | `/session/import`           | WA-Web transport handover into native Go engine (path B, LIVE-VALIDATED) |
 
 All require the real per-instance user `token` header. Connector `ct_…` tokens
 only authenticate `/connector/*`; this gateway does not issue a separate scoped
@@ -816,9 +816,14 @@ QR/pair-code as usual.
 `web.whatsapp.com` runs `navigator.credentials.get(publicKey)` and POSTs the assertion to
 `/session/passkey/response`. whatsmeow becomes a first-class linked device.
 
-**Path B — import an existing session (BETA).** The owner logs into `web.whatsapp.com`; a dumper
-extracts the session and POSTs it to `/session/import`, which converts it to a native device in
-Go (no new migration). More fragile and higher ToS risk — opt-in. See `docs/session-import.md`.
+**Path B — WhatsApp Web Transport Handover (LIVE-VALIDATED).** The owner pairs inside a real
+browser on `web.whatsapp.com`; `passkey-companion --mode dump` (or the Dashboard **WA Web** modal)
+decrypts `WANoiseInfo` + `signal_static_privkey` via live browser WebCrypto, **quiesces & wipes**
+the browser **before** handover (preventing `440 conflict`), and POSTs a structured
+`WebDeviceSnapshot` to `POST /session/import`, converting it into a native `hypermeow` Go device
+(no new DB migration; automatic `@c.us` → `@s.whatsapp.net` normalization; automatic Coex
+`ADVEncryptionType_HOSTED` → `isHosted` detection; optional `deviceProfile` preset binding).
+See `docs/session-import.md`.
 
 Both paths for the cohort require **some browser touch** by the owner — the only variable is
 packaging:
@@ -834,8 +839,9 @@ release package, it drives Chrome/Chromium via the DevTools Protocol. Two modes:
 ```bash
 # Path A — forward WebAuthn
 ./passkey-companion --api https://your-host --token "<USER_TOKEN>" --mode webauthn
-# Path B — import an existing session (BETA)
-./passkey-companion --api https://your-host --token "<USER_TOKEN>" --mode dump
+# Path B — WhatsApp Web transport handover (live-validated; wipes browser before import)
+./passkey-companion --api https://your-host --token "<USER_TOKEN>" --mode dump \
+  --device-profile web_chrome --timeout 10m
 ```
 
 Use the companion only if the executable is included in your platform release package
@@ -900,6 +906,78 @@ All passkey state is kept in memory and expires after 12 minutes (comfortably co
 server's 10-minute WebAuthn timeout). The backend auto-starts a pruner at startup and stops it on
 graceful shutdown. State is single-instance — behind a round-robin load balancer, use sticky
 sessions or a dedicated replica for the pairing window.
+
+---
+
+## 15. Per-device `ClientProfile` presets & Rich Messaging (v2.7+)
+
+### 15.1 Atomic per-device `ClientProfile` presets (`deviceProfile`)
+
+Every instance has an isolated, thread-safe `store.ClientProfile` (no shared process-wide globals),
+safe for high-concurrency multi-tenant deployments. Pass `deviceProfile` on `POST /session/connect`,
+`POST /session/import`, or `wa_platform_type` on admin create/update:
+
+| Preset | Device OS / Platform | Use case |
+|---|---|---|
+| `web_chrome` (default) | Chrome / `CHROME` | Standard WhatsApp Web companion |
+| `web_safari` | Safari / `SAFARI` | macOS Safari Web companion |
+| `web_firefox` | Firefox / `FIREFOX` | Firefox Web companion |
+| `web_edge` | Edge / `EDGE` | Edge Web companion |
+| `macos_desktop` | macOS Desktop / `DESKTOP` | Electron Desktop companion |
+| `macos_native` | macOS Native / `CATALINA` | Native macOS Catalyst companion |
+| `windows_desktop` | Windows Desktop / `DESKTOP` | Windows Desktop companion |
+| `ipad_companion` | iPadOS / `IPAD` | iPad companion |
+| `android_companion` | Android Tablet / `ANDROID_TABLET` | Android tablet companion |
+| `ios_companion` | iOS / `IOS_CATALYST` | iOS companion |
+
+```js
+// JS SDK: connect with explicit per-device preset
+await ZZ.sdk.session.connect({
+  subscribe: ['Message', 'ReadReceipt'],
+  deviceProfile: 'macos_native',
+});
+
+// JS SDK: live-validated WA-Web transport handover
+await ZZ.sdk.session.importSession({
+  meJid: '5521999999999:11@s.whatsapp.net',
+  registrationId: 12345,
+  noiseKey: { priv: '<base64-32b>' },
+  identityKey: { priv: '<base64-32b>' },
+  signedPreKey: { keyId: 1, priv: '<base64-32b>', signature: '<base64-64b>' },
+  account: { details: '...', accountSignature: '...', accountSignatureKey: '...', deviceSignature: '...' },
+  deviceProfile: 'web_chrome',
+});
+```
+
+### 15.2 Rich Messaging: Opt-in Spoiler, Audio Stickers & Group Mentions
+
+All three features work natively on the standard `/chat/send/*` routes and emit corresponding
+webhook flags (`IsSpoiler`, `IsAudioSticker`, `IsGroupMentioned`):
+
+1. **Opt-in Spoiler (`spoiler: true`)** — supported on `/chat/send/text`, `/chat/send/image`,
+   `/chat/send/video`, `/chat/send/document`, and `/chat/send/edit` (and `ZZ.sdk.send.*`).
+   Wrap spoiler text spans in `||secret||` and pass `spoiler: true` (opt-in only; plain `||...||`
+   without `spoiler: true` stays a normal message). Emits Meta's exact `RichResponseMessage`
+   (`SUBMESSAGE_TYPE_SPOILER`) + `FutureProofMessage` wire format. Receiver rendering depends on
+   Meta's progressive `is_spoiler_rich_format_enabled` AB-prop rollout.
+2. **Audio Stickers (`audio`, `audio_mime_type`, `audio_duration`)** — supported on `/chat/send/sticker`
+   (and `ZZ.sdk.send.sticker`). Uploads and attaches an audio track (OGG/Opus, M4A, MP4; max 1 MB;
+   DMs and groups) to a `.webp` sticker (`StickerMessage` + companion `AudioMessage`; renders
+   natively with the audio badge).
+3. **Group Mentions (`mention_info.group_mentions`)** — supported on `/chat/send/text`,
+   `/chat/send/image`, `/chat/send/video`, `/chat/send/document`:
+   ```json
+   {
+     "phone": "5521999999999",
+     "body": "Confira o grupo @120363000000000000@g.us",
+     "mention_info": {
+       "group_mentions": [
+         { "group_jid": "120363000000000000@g.us", "group_subject": "Meu Grupo" }
+       ]
+     }
+   }
+   ```
+   When `group_subject` is omitted, the backend auto-resolves it via a bounded LRU group-name cache.
 
 ---
 

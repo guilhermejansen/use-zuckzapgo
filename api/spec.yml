@@ -5831,17 +5831,17 @@ paths:
     post:
       tags:
         - Session
-      summary: Import an existing web.whatsapp.com session (BETA)
+      summary: Import an existing web.whatsapp.com session (WA-Web Transport Handover)
       description: |
-        Converts a web.whatsapp.com device identity into a native device of this instance and boots it, as an alternative to QR, phone-code or passkey pairing. The payload is impersonation-grade key material: guard this endpoint and never log the body.
+        Live-validated Path B transport handover: converts a `web.whatsapp.com` device identity into a native `hypermeow` Go device and boots it without any new database migration. The payload is impersonation-grade key material: guard this endpoint over TLS and never log the body.
 
         **Rules:**
-        - Body up to 16 MiB. A body with `meJid` is parsed as a structured `WebDeviceSnapshot`; a body with `source: wa-web` or an `indexeddb` object is treated as a generic companion dump; anything else returns `400`.
-        - Structured snapshot, required: `meJid`, non-zero `registrationId`, `noiseKey.priv`, `identityKey.priv`, `signedPreKey.priv` (32 bytes), `signedPreKey.signature` (64 bytes) and the four `account` fields. Key material is base64 (standard or URL alphabet, padded or not); `pub` values are ignored because they are derived from `priv`.
-        - Optional: `lid`, `advSecretKey` (a random key is kept when omitted), `platform`, `pushName`, `businessName`.
-        - Invalid key material returns `422 snapshot conversion failed: ...`.
-        - **Generic dump:** automatic extraction is not implemented yet, so a dump is always answered with `422` listing the missing fields (legacy envelope, `success: true`). Nothing is fabricated.
-        - On success the device is stored, `users.jid` is updated and the client starts in the background with the `Message` subscription only. Poll `GET /session/status` until `loggedIn` is true and call `POST /session/connect` to set the subscription you need.
+        - Body up to 16 MiB. A body with `meJid` is parsed as a structured `WebDeviceSnapshot` (produced by `passkey-companion --mode=dump` or the Dashboard **WA Web** extractor); a body with `source: wa-web` or `indexeddb` is treated as a generic dump; anything else returns `400`.
+        - Structured snapshot, required: `meJid` (legacy `@c.us` normalized automatically to `@s.whatsapp.net`), non-zero `registrationId`, `noiseKey.priv`, `identityKey.priv`, `signedPreKey.priv` (32 bytes), `signedPreKey.signature` (64 bytes) and the four `account` fields. Key material is base64 (standard or URL alphabet, padded or not); `pub` values are derived from `priv`.
+        - Optional: `lid`, `advSecretKey`, `primaryIdentity` (32-byte primary phone identity pubkey seeded into identity store), `isHosted` (Cloud API Coex — also auto-detected from `account.details`), `deviceProfile` (per-device `ClientProfile` preset, e.g. `web_chrome`, `macos_native`, `ipad_companion`), `waVersion`, `platform`, `pushName`, `businessName`.
+        - **Important:** quiesce and wipe the browser session **before** calling this endpoint to prevent a `440 conflict`.
+        - **Generic dump:** plaintext dumps are best-effort extracted; modern WA Web encrypts keys under non-extractable WebCrypto handles so raw offline dumps return `422` listing the encrypted/missing fields. Use `passkey-companion --mode=dump` or the Dashboard extractor so WebCrypto decryption runs inside the browser origin.
+        - On success the device is persisted in sqlstore, `users.jid` / `wa_platform_type` / `wa_version` are updated, and the native Go client boots in the background. Poll `GET /session/status` until `loggedIn` is `true`.
       security:
         - ApiKeyAuth: []
       requestBody:
@@ -62203,6 +62203,10 @@ components:
           default: false
           description: "`true` returns right after starting the client. `false` waits about 10 seconds and returns 500 `failed to connect` when the socket is not connected by then."
           example: true
+        deviceProfile:
+          type: string
+          description: "Optional atomic per-device ClientProfile preset (`web_chrome`, `web_safari`, `web_firefox`, `web_edge`, `macos_desktop`, `macos_native`, `windows_desktop`, `ipad_companion`, `android_companion`, `ios_companion`). Isolated per instance and persisted to `users.wa_platform_type`."
+          example: web_chrome
     DownloadImage:
       type: object
       required:
