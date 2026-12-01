@@ -3847,10 +3847,19 @@ definitions:
         description: Optional business name stored on the device.
         example: Example Store
         type: string
+      deviceProfile:
+        description: Optional per-device ClientProfile preset (e.g. web_chrome, macos_desktop,
+          ipad_companion).
+        example: web_chrome
+        type: string
       identityKey:
         allOf:
         - $ref: '#/definitions/main.WebKeyPair'
         description: Signal identity key pair of the device (required).
+      isHosted:
+        description: Optional Cloud API Coex (hosted) indicator. Also auto-detected
+          from account.details.
+        type: boolean
       lid:
         description: Optional device LID JID, e.g. 123456789012345:12@lid.
         example: 123456789012345:12@lid
@@ -3868,6 +3877,10 @@ definitions:
         description: Optional platform label stored on the device.
         example: chrome
         type: string
+      primaryIdentity:
+        description: Optional primary device 32-byte identity public key (base64)
+          seeded into the identity store.
+        type: string
       pushName:
         description: Optional push name stored on the device.
         example: Support Line
@@ -3880,6 +3893,11 @@ definitions:
         allOf:
         - $ref: '#/definitions/main.WebSignedPreKey'
         description: Signed pre-key with its identity-key signature (required).
+      waVersion:
+        description: Optional WhatsApp Web version captured during transport handover
+          (e.g. 2.3000.1054751086).
+        example: 2.3000.1054751086
+        type: string
     type: object
   main.WebKeyPair:
     properties:
@@ -17436,8 +17454,8 @@ paths:
       - application/json
       description: Import a web.whatsapp.com session dump (path B). Accepts a structured
         WebDeviceSnapshot (meJid, registrationId, noiseKey, identityKey, signedPreKey,
-        account, advSecretKey) OR the companion's generic wa-web dump. Impersonation-grade
-        — guard the endpoint. Boots the device via the existing sqlstore (no new migration).
+        account, advSecretKey) OR a generic wa-web dump. Impersonation-grade — guard
+        the endpoint. Boots the device via the existing sqlstore (no new migration).
         BETA.
       parameters:
       - description: Instance user authentication token; connector ct_ tokens are

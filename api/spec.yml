@@ -67744,10 +67744,17 @@ components:
           description: Optional business name stored on the device.
           type: string
           example: Example Store
+        deviceProfile:
+          description: Optional per-device ClientProfile preset (e.g. web_chrome, macos_desktop, ipad_companion).
+          type: string
+          example: web_chrome
         identityKey:
           description: Signal identity key pair of the device (required).
           allOf:
             - $ref: "#/components/schemas/main.WebKeyPair"
+        isHosted:
+          description: Optional Cloud API Coex (hosted) indicator. Also auto-detected from account.details.
+          type: boolean
         lid:
           description: Optional device LID JID, e.g. 123456789012345:12@lid.
           type: string
@@ -67764,6 +67771,9 @@ components:
           description: Optional platform label stored on the device.
           type: string
           example: chrome
+        primaryIdentity:
+          description: Optional primary device 32-byte identity public key (base64) seeded into the identity store.
+          type: string
         pushName:
           description: Optional push name stored on the device.
           type: string
@@ -67776,6 +67786,10 @@ components:
           description: Signed pre-key with its identity-key signature (required).
           allOf:
             - $ref: "#/components/schemas/main.WebSignedPreKey"
+        waVersion:
+          description: Optional WhatsApp Web version captured during transport handover (e.g. 2.3000.1054751086).
+          type: string
+          example: 2.3000.1054751086
     main.WebKeyPair:
       type: object
       properties:

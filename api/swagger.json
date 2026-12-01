@@ -6144,7 +6144,7 @@
         },
         "/chat/send/eventresponse": {
             "post": {
-                "description": "RSVP to a calendar event. The event is identified by the message id of its creation message. `response` is one of GOING, NOT_GOING, MAYBE or UNKNOWN. `with_guest` (boolean) is WhatsApp's \"Going with guest\" — the official app only offers this option and always sends a guest count of 1, rendered as \"Going with guest\". `extra_guest_count` is deprecated but still accepted: 0 means no guest and any value >= 1 is sent as 1, exactly like the app; `with_guest` wins when both are present. Guests only apply to GOING (other responses are sent without guest). The creator must allow extra guests on the event for the guest to be shown. To remove a previous answer send `response` UNKNOWN. The RSVP is encrypted with the event's message secret, so the event must have been sent or received by this session — an event created before this instance recorded event metadata cannot be answered and returns 409.",
+                "description": "RSVP to a calendar event. The event is identified by the message id of its creation message. `response` is one of GOING, NOT_GOING, MAYBE or UNKNOWN. `with_guest` (boolean) is WhatsApp's \"Going with guest\" — the official app only offers this option and always sends a guest count of 1, rendered as \"Going with guest\". `extra_guest_count` is deprecated but still accepted: 0 means no guest and any value \u003e= 1 is sent as 1, exactly like the app; `with_guest` wins when both are present. Guests only apply to GOING (other responses are sent without guest). The creator must allow extra guests on the event for the guest to be shown. To remove a previous answer send `response` UNKNOWN. The RSVP is encrypted with the event's message secret, so the event must have been sent or received by this session — an event created before this instance recorded event metadata cannot be answered and returns 409.",
                 "consumes": [
                     "application/json"
                 ],
@@ -6249,7 +6249,7 @@
         },
         "/chat/send/flow": {
             "post": {
-                "description": "Send a WhatsApp Flow (an interactive form) to a contact.\n\nHow to use:\n1. Create your form in the WhatsApp Business app (Tools > Forms).\n2. Get your `flow_id`: send that form once from the app to any chat. Since your number is connected here, that message is delivered to your configured webhook — open it and copy the `flow_id` (and the rest of `button_params_json`). Save it. You only do this once per form, then reuse the saved `flow_id`.\n3. Send the form here with `name` set to `galaxy_message` and your saved `flow_id` inside `button_params_json`.\n4. The answers your contact submits come back to your configured webhook.",
+                "description": "Send a WhatsApp Flow (an interactive form) to a contact.\n\nHow to use:\n1. Create your form in the WhatsApp Business app (Tools \u003e Forms).\n2. Get your `flow_id`: send that form once from the app to any chat. Since your number is connected here, that message is delivered to your configured webhook — open it and copy the `flow_id` (and the rest of `button_params_json`). Save it. You only do this once per form, then reuse the saved `flow_id`.\n3. Send the form here with `name` set to `galaxy_message` and your saved `flow_id` inside `button_params_json`.\n4. The answers your contact submits come back to your configured webhook.",
                 "consumes": [
                     "application/json"
                 ],
@@ -13043,7 +13043,7 @@
         },
         "/newsletter/info-invite": {
             "post": {
-                "description": "Consulta somente GetNewsletterInfoWithInvite com o contexto da requisição. Aceita uma chave ou link https://whatsapp.com/channel/<code> nos aliases Code, code, invite_code, NewsletterInviteCode e newsletterInviteCode do parser newsletter existente (body, query ou path legado). O convite deve ter até 2048 bytes; o body tem limite de 1 MiB. Aliases divergentes ou tipos inválidos retornam 400. Não busca ViewerMeta, foto extra nem inscrições: muted, role e estado de inscrição são desconhecidos e omitidos. Executa uma chamada à primitiva, sem retry adicional no gateway; a política de reconexão herdada do core pode reenviar o IQ e postergar a observação do cancelamento durante a espera por reconexão. Uma consulta bem-sucedida não indica que a conta segue o canal.",
+                "description": "Consulta somente GetNewsletterInfoWithInvite com o contexto da requisição. Aceita uma chave ou link https://whatsapp.com/channel/\u003ccode\u003e nos aliases Code, code, invite_code, NewsletterInviteCode e newsletterInviteCode do parser newsletter existente (body, query ou path legado). O convite deve ter até 2048 bytes; o body tem limite de 1 MiB. Aliases divergentes ou tipos inválidos retornam 400. Não busca ViewerMeta, foto extra nem inscrições: muted, role e estado de inscrição são desconhecidos e omitidos. Executa uma chamada à primitiva, sem retry adicional no gateway; a política de reconexão herdada do core pode reenviar o IQ e postergar a observação do cancelamento durante a espera por reconexão. Uma consulta bem-sucedida não indica que a conta segue o canal.",
                 "consumes": [
                     "application/json"
                 ],
@@ -16640,7 +16640,7 @@
         },
         "/session/import": {
             "post": {
-                "description": "Import a web.whatsapp.com session dump (path B). Accepts a structured WebDeviceSnapshot (meJid, registrationId, noiseKey, identityKey, signedPreKey, account, advSecretKey) OR the companion's generic wa-web dump. Impersonation-grade — guard the endpoint. Boots the device via the existing sqlstore (no new migration). BETA.",
+                "description": "Import a web.whatsapp.com session dump (path B). Accepts a structured WebDeviceSnapshot (meJid, registrationId, noiseKey, identityKey, signedPreKey, account, advSecretKey) OR a generic wa-web dump. Impersonation-grade — guard the endpoint. Boots the device via the existing sqlstore (no new migration). BETA.",
                 "consumes": [
                     "application/json"
                 ],
@@ -23655,12 +23655,12 @@
             "type": "object",
             "properties": {
                 "Code": {
-                    "description": "Channel invite code or `https://whatsapp.com/channel/<code>` link (max 2048 bytes) for follow-invite/unfollow-invite; aliases code, invite_code.",
+                    "description": "Channel invite code or `https://whatsapp.com/channel/\u003ccode\u003e` link (max 2048 bytes) for follow-invite/unfollow-invite; aliases code, invite_code.",
                     "type": "string",
                     "example": "0029VaExampleInviteCode01"
                 },
                 "NewsletterJID": {
-                    "description": "Newsletter JID (`<digits>@newsletter`) for follow, unfollow, info, messages; aliases newsletter_jid, jid, NewsletterID.",
+                    "description": "Newsletter JID (`\u003cdigits\u003e@newsletter`) for follow, unfollow, info, messages; aliases newsletter_jid, jid, NewsletterID.",
                     "type": "string",
                     "example": "120363000000000022@newsletter"
                 },
@@ -23996,6 +23996,11 @@
                     "type": "string",
                     "example": "Example Store"
                 },
+                "deviceProfile": {
+                    "description": "Optional per-device ClientProfile preset (e.g. web_chrome, macos_desktop, ipad_companion).",
+                    "type": "string",
+                    "example": "web_chrome"
+                },
                 "identityKey": {
                     "description": "Signal identity key pair of the device (required).",
                     "allOf": [
@@ -24003,6 +24008,10 @@
                             "$ref": "#/definitions/main.WebKeyPair"
                         }
                     ]
+                },
+                "isHosted": {
+                    "description": "Optional Cloud API Coex (hosted) indicator. Also auto-detected from account.details.",
+                    "type": "boolean"
                 },
                 "lid": {
                     "description": "Optional device LID JID, e.g. 123456789012345:12@lid.",
@@ -24027,6 +24036,10 @@
                     "type": "string",
                     "example": "chrome"
                 },
+                "primaryIdentity": {
+                    "description": "Optional primary device 32-byte identity public key (base64) seeded into the identity store.",
+                    "type": "string"
+                },
                 "pushName": {
                     "description": "Optional push name stored on the device.",
                     "type": "string",
@@ -24044,6 +24057,11 @@
                             "$ref": "#/definitions/main.WebSignedPreKey"
                         }
                     ]
+                },
+                "waVersion": {
+                    "description": "Optional WhatsApp Web version captured during transport handover (e.g. 2.3000.1054751086).",
+                    "type": "string",
+                    "example": "2.3000.1054751086"
                 }
             }
         },
