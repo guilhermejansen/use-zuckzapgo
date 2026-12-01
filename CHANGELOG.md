@@ -1,5 +1,25 @@
 # 📋 Changelog - ZuckZapGo
 
+## [v2.6.0] - 2026-12-01
+
+### ✨ Novidades desta Versão
+
+Para detalhes completos, veja a [release v2.6.0](https://github.com/guilhermejansen/use-zuckzapgo/releases/tag/v2.6.0).
+
+### 📦 Pacotes Disponíveis
+
+- Linux AMD64: `linux-amd64-v2.6.0.tar.gz`
+- Linux ARM64: `linux-arm64-v2.6.0.tar.gz`
+- macOS Intel: `darwin-amd64-v2.6.0.tar.gz`
+- macOS Apple Silicon: `darwin-arm64-v2.6.0.tar.gz`
+- Windows: `windows-amd64-v2.6.0.zip`
+
+### 🔐 Verificação
+
+Valide a integridade com: `sha256sum -c checksums.txt`
+
+---
+
 ## [v2.5.0] - 2026-11-22
 
 ### ✨ Novidades desta Versão
