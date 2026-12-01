@@ -62650,7 +62650,7 @@ components:
         spoiler:
           type: boolean
           example: false
-          description: Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
+          description: Experimental (inactive by default; awaiting Meta `is_spoiler_rich_format_enabled` mobile rollout). Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
         mention_info:
           type: object
           description: Optional mention configuration (accepts `mention_info` or `MentionInfo`), including user mentions and `group_mentions` (include `@<group_jid>` with `@g.us` in text/caption).
@@ -62941,7 +62941,7 @@ components:
         spoiler:
           type: boolean
           example: false
-          description: Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
+          description: Experimental (inactive by default; awaiting Meta `is_spoiler_rich_format_enabled` mobile rollout). Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
         mention_info:
           type: object
           description: Optional mention configuration (accepts `mention_info` or `MentionInfo`), including user mentions and `group_mentions` (include `@<group_jid>` with `@g.us` in text/caption).
@@ -63067,7 +63067,7 @@ components:
         spoiler:
           type: boolean
           example: false
-          description: Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
+          description: Experimental (inactive by default; awaiting Meta `is_spoiler_rich_format_enabled` mobile rollout). Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
         mention_info:
           type: object
           description: Optional mention configuration (accepts `mention_info` or `MentionInfo`), including user mentions and `group_mentions` (include `@<group_jid>` with `@g.us` in text/caption).
@@ -63733,7 +63733,7 @@ components:
         spoiler:
           type: boolean
           example: false
-          description: Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
+          description: Experimental (inactive by default; awaiting Meta `is_spoiler_rich_format_enabled` mobile rollout). Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
         mention_info:
           type: object
           description: Optional mention configuration (accepts `mention_info` or `MentionInfo`), including user mentions and `group_mentions` (include `@<group_jid>` with `@g.us` in text/caption).
@@ -64779,7 +64779,7 @@ components:
         spoiler:
           type: boolean
           example: false
-          description: Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
+          description: Experimental (inactive by default; awaiting Meta `is_spoiler_rich_format_enabled` mobile rollout). Optional opt-in spoiler formatting (accepts `spoiler` or `Spoiler`). When true, requires non-empty text/caption, preserves existing `||...||` spans or wraps the text in `||...||`, sets `ContextInfo.IsSpoiler`, and wraps the payload in `SpoilerMessage`.
         mention_info:
           type: object
           description: Optional mention configuration (accepts `mention_info` or `MentionInfo`), including user mentions and `group_mentions` (include `@<group_jid>` with `@g.us` in text/caption).

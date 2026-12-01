@@ -954,12 +954,12 @@ await ZZ.sdk.session.importSession({
 All three features work natively on the standard `/chat/send/*` routes and emit corresponding
 webhook flags (`IsSpoiler`, `IsAudioSticker`, `IsGroupMentioned`):
 
-1. **Opt-in Spoiler (`spoiler: true`)** — supported on `/chat/send/text`, `/chat/send/image`,
+1. **Opt-in Spoiler (`spoiler: true`, Experimental — inactive by default)** — supported on `/chat/send/text`, `/chat/send/image`,
    `/chat/send/video`, `/chat/send/document`, and `/chat/send/edit` (and `ZZ.sdk.send.*`).
    Wrap spoiler text spans in `||secret||` and pass `spoiler: true` (opt-in only; plain `||...||`
    without `spoiler: true` stays a normal message). Emits Meta's exact `RichResponseMessage`
    (`SUBMESSAGE_TYPE_SPOILER`) + `FutureProofMessage` wire format. Receiver rendering depends on
-   Meta's progressive `is_spoiler_rich_format_enabled` AB-prop rollout.
+   Meta's progressive `is_spoiler_rich_format_enabled` AB-prop rollout (not yet enabled on mobile apps; keep hidden from end-user UI until Meta enables it).
 2. **Audio Stickers (`audio`, `audio_mime_type`, `audio_duration`)** — supported on `/chat/send/sticker`
    (and `ZZ.sdk.send.sticker`). Uploads and attaches an audio track (OGG/Opus, M4A, MP4; max 1 MB;
    DMs and groups) to a `.webp` sticker (`StickerMessage` + companion `AudioMessage`; renders
