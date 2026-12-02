@@ -4705,7 +4705,7 @@ info:
     url: https://github.com/guilhermejansen/use-zuckzapgo/blob/main/LICENSE
   termsOfService: https://github.com/guilhermejansen/use-zuckzapgo/blob/main/LICENSE
   title: ZuckZapGo WhatsApp API Gateway
-  version: 2.7.0 # x-release-please-version
+  version: 2.7.1 # x-release-please-version
 paths:
   /admin/archive:
     delete:

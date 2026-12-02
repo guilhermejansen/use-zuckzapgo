@@ -1214,6 +1214,6 @@ aws s3 ls s3://zuckzapgo-media/
 
 ---
 
-**Versão do Guia**: 2.7.0 <!-- x-release-please-version -->
+**Versão do Guia**: 2.7.1 <!-- x-release-please-version -->
 
 **Última Atualização**: 2026-11-21
