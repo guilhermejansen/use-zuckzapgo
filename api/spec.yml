@@ -13050,7 +13050,7 @@ paths:
 
         **Media input (`Sticker`):** a base64 data URL (`data:image/webp;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout). The detected type must be `image/jpeg`, `image/png`, `image/gif` or `image/webp` (400 `invalid sticker format. Supported: JPEG, PNG, GIF, WebP`). The file is sent **as is** (no conversion or resizing): WhatsApp clients expect a 512×512 WebP, so other formats may not render as a sticker.
 
-        **Accepted keys:** `Phone`, `Sticker`, `Id`, `MimeType`, `PngThumbnail` (case-insensitive), `presence`/`Presence`, `number_check`/`NumberCheck`, `ContextInfo` (case-insensitive), plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.
+        **Accepted keys:** `Phone`, `Sticker`, `Id`, `MimeType`, `PngThumbnail` (case-insensitive), `is_animated`/`isAnimated`/`IsAnimated` (auto-detected for animated WebP and multi-frame GIF when omitted), `audio`/`Audio`, `audio_mime_type`/`AudioMimeType`, `audio_duration`/`AudioDuration`, `presence`/`Presence`, `number_check`/`NumberCheck`, `ContextInfo` (case-insensitive), plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.
 
         **Rules:**
         - `Phone` and `Sticker` are required.
@@ -15030,6 +15030,10 @@ paths:
         - 🖼️ `image` – shows an image above the buttons (`image.url` required)
         - 🎥 `video` – shows a short video (`video.url`)
         - 📄 `document` – shows a document (`document.url`)
+
+        **Android Consumer 1:1 Compatibility (`cta_copy` vs PIX):**
+        - For **PIX** (simple key or order with items), always use `payment_info` or `review_and_pay` instead of `cta_copy`. Native PIX flows deliver 100% text without any media header across Android Consumer, Android Business, iOS, and WhatsApp Web.
+        - For generic **`cta_copy`** in **1:1 DMs** (`@s.whatsapp.net`), Android Consumer (regular non-Business WhatsApp) silently drops text-only `cta_copy` messages sent from multi-device sessions (`ABProp 38770`). Include a real media header (`image`, `video`, or `document`) to guarantee delivery to Android Consumer 1:1 chats. Text-only `cta_copy` continues to work in groups (`@g.us`), Android Business, iOS, and WhatsApp Web.
 
         **Button Configuration:**
         Each button requires `buttonId`, `buttonText.displayText` and `type`.
@@ -63302,7 +63306,7 @@ components:
                   - payment_info
                   - review_and_pay
                 example: pix
-                description: Button action type. Use `pix`/`payment_info` for PIX payments, `review_and_pay` for order payments, and quick_reply/cta_* for interactive actions.
+                description: Button action type. Use `pix`/`payment_info` for PIX key copy (100% text on Android Consumer 1:1), `review_and_pay` for order/PIX payments, and `quick_reply`/`cta_*` for interactive actions (for generic `cta_copy` in 1:1 DMs to Android Consumer, attach a media header `image`, `video`, or `document`).
               url:
                 type: string
                 format: uri
@@ -63685,6 +63689,10 @@ components:
           type: integer
           example: 3
           description: Optional duration in seconds for the audio sticker track (accepts `audio_duration` or `AudioDuration`). Calculated automatically when omitted.
+        is_animated:
+          type: boolean
+          example: true
+          description: Optional animated sticker flag override (accepts `is_animated`, `isAnimated`, or `IsAnimated`). Automatically set to `true` when an animated WebP (`VP8X` animation bit / `ANIM` chunk) or multi-frame GIF is detected.
         ContextInfo:
           $ref: "#/components/schemas/ContextInfo"
     MessageDocument:

@@ -960,10 +960,11 @@ webhook flags (`IsSpoiler`, `IsAudioSticker`, `IsGroupMentioned`):
    without `spoiler: true` stays a normal message). Emits Meta's exact `RichResponseMessage`
    (`SUBMESSAGE_TYPE_SPOILER`) + `FutureProofMessage` wire format. Receiver rendering depends on
    Meta's progressive `is_spoiler_rich_format_enabled` AB-prop rollout (not yet enabled on mobile apps; keep hidden from end-user UI until Meta enables it).
-2. **Audio Stickers (`audio`, `audio_mime_type`, `audio_duration`)** — supported on `/chat/send/sticker`
+2. **Audio Stickers & Animated Sticker Auto-Detection (`audio`, `audio_mime_type`, `audio_duration`, `is_animated`)** — supported on `/chat/send/sticker`
    (and `ZZ.sdk.send.sticker`). Uploads and attaches an audio track (OGG/Opus, M4A, MP4; max 1 MB;
    DMs and groups) to a `.webp` sticker (`StickerMessage` + companion `AudioMessage`; renders
-   natively with the audio badge).
+   natively with the audio badge). Animated WebP (`VP8X` animation bit / `ANIM` chunk) and multi-frame GIF
+   stickers automatically set `StickerMessage.IsAnimated = true` (overridable via `is_animated`/`isAnimated`).
 3. **Group Mentions (`mention_info.group_mentions`)** — supported on `/chat/send/text`,
    `/chat/send/image`, `/chat/send/video`, `/chat/send/document`:
    ```json
@@ -978,6 +979,15 @@ webhook flags (`IsSpoiler`, `IsAudioSticker`, `IsGroupMentioned`):
    }
    ```
    When `group_subject` is omitted, the backend auto-resolves it via a bounded LRU group-name cache.
+
+### 15.3 Interactive Buttons (`cta_copy` vs PIX on Android Consumer 1:1 DMs)
+
+- **PIX (static key or order charge):** always use `payment_info` or `review_and_pay` on `/chat/send/buttons`
+  (never `cta_copy`). Both deliver 100% text without any media header on Android Consumer, Android Business, iOS, and Web.
+- **Generic `cta_copy` (coupons, tracking codes, boleto, OTP) in 1:1 DMs (`@s.whatsapp.net`):** Android Consumer
+  silently drops text-only `cta_copy` messages sent from multi-device sessions (`ABProp 38770`). Attach a real
+  media header (`image`, `video`, or `document`) to guarantee delivery to Android Consumer 1:1 chats. Text-only
+  `cta_copy` still works in groups (`@g.us`), Android Business, iOS, and Web.
 
 ---
 
