@@ -41,8 +41,28 @@ know about `v1` simply ignore it.
 ## Call events (`v1.call.*`)
 
 The `v1` object is co-emitted with the existing call webhook (`type` stays
-`CallOffer`/`CallAccept`/...). **All** call events keep `dowebhook=1` — none
-are suppressed, including `v1.call.relay_latency` and `v1.call.transport`.
+`CallOffer`/`CallAccept`/...). Every call event keeps `dowebhook=1`, including
+`v1.call.relay_latency` and `v1.call.transport`: no call event has a filter of
+its own.
+
+Two settings suppress the whole family, and they suppress it **as a family** —
+either you get the call or you get none of it:
+
+- **`skip_calls`** (global `GLOBAL_SKIP_CALLS`, or per user). It used to drop only
+  `CallOffer` (and, per user, `CallOfferNotice`), which delivered a `CallAccept`
+  for a call whose offer had been dropped — a follow-up carries no caller identity,
+  so the consumer could not even tell whose call had ended. It now drops the whole
+  raw family: offer, offer notice, accept, preaccept, transport, terminate, reject,
+  relay latency and reminder. The engine-derived events (`CallAcceptEngine`,
+  `CallTerminateEngine`, `CallRecording*`) were already suppressed by it.
+  The legacy auto-reject is unchanged: it still fires from the offer arm only, and
+  it already stands down when the native engine owns inbound calls.
+- **the Calls licence**: when it denies, or cannot be read, `myEventHandler`
+  discards the event before any processing (`isLicensedCallEvent`).
+
+`skip_calls` is about the WEBHOOK, not about the engine. To keep the engine for
+outbound calls while leaving inbound calls to the primary device — and still receive
+the raw call webhooks — use `call_inbound_mode: "passive"` instead.
 
 | Event                   | Emitted with `type`   | Key `data` fields                                                                 |
 |-------------------------|-----------------------|-----------------------------------------------------------------------------------|

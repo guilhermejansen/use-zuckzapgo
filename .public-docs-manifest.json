@@ -4,9 +4,9 @@
     "README.md": "610b56875223d3f8ecbf08311aaf7549f81551b2a98b5be29854659c2e75e554",
     "api/connector-llm.txt": "3a7654d08646945cf6957d99ff8111d9f1ca4f7b8a7b50354ad94c7836fecf01",
     "api/events-llm.txt": "b0e6515375814309b1ce9590137a89abf773ab3bf97cbeb85e7d42d0bd01801e",
-    "api/llm.txt": "9921733b7ffc1385d8f8c17c17c890391cbb8dc39a75aea97b1b8360c511b36c",
+    "api/llm.txt": "917ce6f90880892e554388ee7c619838140d5d85dbd4d3baecbd1a1cf7ec6c00",
     "api/network-route-llm.txt": "ba3ba6a04f7e06154a2a0ffe5922affbd1919b57ba3e44b885aaaeb78a5d976d",
-    "api/spec.yml": "7e0c3a5e11843e32a32b990dd9e8c2896eca4d02d368419bd6ed400f9b2bac51",
+    "api/spec.yml": "692d2fb479b8a2c9f108ad6958f5fe6106c6a383a78638c0e59e9e6c1c039477",
     "api/swagger.json": "4b4a9cc1ce7beb796a554ce03d3e9a3f0e00bc72bdf8ea11030ca5d6610d3f49",
     "api/swagger.yaml": "6390aaa16d376bd49104f1506ca9d2255ead3e760f270c35d187e6a8b8509b2f",
     "docs/CONFIGURATION.md": "8677c01a818d5d3693b89509afe0c480d812d0c37a239879be4a607a89402b92",
@@ -21,7 +21,7 @@
     "docs/network-route.md": "870cd1ff5c431967c77a1dc12b8945596a9cc705f0032a000dd236ffcab4706b",
     "docs/passkey-integration.md": "82fd19994fc897c457a047093bd1c123e18ef2be63123c977218a6618eea0299",
     "docs/session-import.md": "4a0e40cd7003efe2f47f5249551788367e651b15caa572f46c6701e134a15622",
-    "docs/webhook-events.md": "fd6d31c17b30f43d32105dfa18a9f7a8475bf05aa5702d42d1b6f7fed5e33360",
+    "docs/webhook-events.md": "07245564e7b3000a1aa29811cbfa9f128e4a5061a5421e02753492699b414f46",
     "docs/whatsapp-web-call-integration.md": "8db895656a0c8f53254c4b7a4798dd800c31135f48850de518e3159adf2165f2",
     "install.bat": "83d4b70f19111e3317f9d1d2d02341c7d727f32958dcafcba162b9c40077f092",
     "install.sh": "f0b5ceefcacce7c7d2039ff888aa6d162a2bbf1a19cc8df5436129b855f30877",
@@ -29,6 +29,6 @@
   },
   "public_repository": "guilhermejansen/use-zuckzapgo",
   "schema": 1,
-  "source_commit": "c9e4082c5ab59423edd43df3088f0486eb3eac85",
+  "source_commit": "a128e686ceb84bd7afec8d4529ac8c9196744cc9",
   "version": "2.7.3"
 }

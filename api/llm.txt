@@ -146,7 +146,7 @@ Response `data`:
 ```jsonc
 {
   "callsEnabled": true,
-  "callInboundMode": "manual",   // manual | webhook | reject; bot/ivr/ai reject inbound calls (unavailable)
+  "callInboundMode": "manual",   // manual | passive | webhook | reject; bot/ivr/ai reject inbound calls (unavailable)
   "callRecord": false,
   "callSttUrl": "",              // reserved provider config; built-in voice agent unavailable
   "callLlmUrl": "",
@@ -566,12 +566,13 @@ integration, not a bundled SIP service.
 
 ## 9. Inbound modes — built-in voice agent unavailable
 
-The configuration API accepts all six mode names for compatibility. Acceptance of a
+The configuration API accepts all seven mode names for compatibility. Acceptance of a
 configuration is not proof that its voice-agent behavior is implemented.
 
 | `callInboundMode` | Current behavior |
 |---|---|
 | `manual` | Your app answers and drives play/record or the PCM WebSocket. Use for two-way browser/app audio. |
+| `passive` | Engine attached for OUTBOUND calls only. Inbound offers are refused before the engine engages them: no `<preaccept>`, no relay-latency answer, no media. Raw `CallOffer`/`CallAccept`/`CallTerminate` webhooks still fire. Use when inbound calls belong to the primary device. |
 | `webhook` | Engine auto-answers; lifecycle events and optional authorized recording are surfaced via webhooks. |
 | `bot` | Unavailable: the engine rejects the inbound call because the voice agent is absent. |
 | `ivr` | Unavailable: the engine rejects the inbound call because the voice agent is absent. |

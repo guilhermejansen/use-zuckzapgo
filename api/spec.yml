@@ -4363,6 +4363,7 @@ paths:
         - The configuration blocks are read from the database. When that read fails, `s3_config` and `rabbitmq_config` fall back to `{"enabled": false}`.
         - The response includes secrets stored for the instance (the instance `token`, the S3 access key and the RabbitMQ URL). Call it only from trusted backends; the browser-facing `GET /connector/status` removes them.
         - `isFromAPI` mirrors `echo_api_messages`.
+        - `app_state` is always present. `healthy` is `true` and `collections` is empty unless an app state collection (labels, pin, archive, mute, star, favorites, read state) is out of sync with WhatsApp; while a collection is listed, writes to it answer `409` with `reason` `app_state_broken`. The list is kept in memory: it starts empty after a restart and is not shared between replicas.
       security:
         - ApiKeyAuth: []
       responses:
@@ -4455,6 +4456,9 @@ paths:
                       passkeySkipHandoffUX: false
                       passkeyError: ""
                       timestamp: 1757865600
+                      app_state:
+                        healthy: true
+                        collections: []
                     success: true
                 no_client:
                   summary: Instance created but never connected
@@ -4510,6 +4514,9 @@ paths:
                       passkeySkipHandoffUX: false
                       passkeyError: ""
                       timestamp: 1757865600
+                      app_state:
+                        healthy: true
+                        collections: []
                     success: true
         "401":
           description: Missing or invalid user token (header `token` or query `token`).
@@ -5245,7 +5252,7 @@ paths:
 
         **Rules:**
         - Requires the ephemeral `ct_...` token (header `token` or query `token`); the real instance token is rejected here with `401`.
-        - Same snapshot as `GET /session/status` except that `token`, `webhook`, `events`, `proxy_url`, `proxy_config`, `s3_config` and `rabbitmq_config` are removed.
+        - Same snapshot as `GET /session/status` except that `token`, `webhook`, `events`, `proxy_url`, `proxy_config`, `s3_config`, `rabbitmq_config` and `app_state` are removed.
         - Use `connected`, `loggedIn`, `connectionHealth`, `qrcode` and the `passkey*` fields to decide which pairing step to show.
       security:
         - ApiKeyAuth: []
@@ -11446,6 +11453,36 @@ paths:
                     code: 500
                     error: "error sending message: server returned error 479"
                     success: false
+        "502":
+          description: |
+            Nothing was sent. The request asked to mention every participant of the group and the participants could not be loaded within 8 seconds. No message left, so the same request can be repeated without creating a duplicate.
+            - `reason` is always `mention_all_lookup_failed`
+            - `dispatched` is always `false`
+            - `error` is a text for logs that ends with the lookup error; do not parse it
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        example: mention_all_lookup_failed
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Always `false` on this response.
+                        example: false
+              examples:
+                mention_all_lookup_failed:
+                  summary: Group participants could not be loaded
+                  value:
+                    code: 502
+                    error: "mention_all: could not load the group participants; the message was not sent: websocket not connected"
+                    reason: mention_all_lookup_failed
+                    dispatched: false
+                    success: false
   /chat/send/link:
     post:
       tags:
@@ -11469,7 +11506,7 @@ paths:
         - `Preview.type` is checked even when `DisablePreview` is true: a value other than `image`, `video`, `none` or `placeholder` returns `400` although the rest of `Preview` would be ignored
         - A `Preview.image` that cannot be used (not an image, over its size limit, impossible to decode, or a URL that fails to download) is dropped and the link is still sent with `200`. In REPLACE mode the card goes without a thumbnail and `Metadata.Image` is empty; in MERGE mode the scraped image, if any, is kept
         - A failed auto-scrape does not fail the request either: the link is sent and `Metadata` carries whatever could be read, possibly nothing
-        - A quote needs both `stanzaID` and `participant` in `ContextInfo`; either one alone returns `400`. The PascalCase `ContextInfo` is read only when it carries a `stanzaID` and `context_info` does not; otherwise it is ignored as a whole without an error, so a `participant` alone, or `mentionedJID` without `stanzaID`, sent there has no effect (no quote, no mention). Send those under `context_info`, where a `participant` alone returns `400`
+        - A quote needs both `stanzaID` and `participant`, under `context_info` or `ContextInfo`; a `stanzaID` alone returns `400`, and so does a `participant` alone under `context_info`. When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`. A `participant` sent alone under `ContextInfo` is ignored without an error
 
         **Custom thumbnail (`Preview.image`):**
         - Base64 data URL (≤ 5 MB) or http(s) URL (≤ 8 MB); PNG, WebP and GIF are re-encoded to JPEG (transparency flattened on white)
@@ -11786,6 +11823,36 @@ paths:
                     code: 500
                     error: "error sending link message: server returned error 479"
                     success: false
+        "502":
+          description: |
+            Nothing was sent. The request asked to mention every participant of the group and the participants could not be loaded within 8 seconds. No message left, so the same request can be repeated without creating a duplicate.
+            - `reason` is always `mention_all_lookup_failed`
+            - `dispatched` is always `false`
+            - `error` is a text for logs that ends with the lookup error; do not parse it
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        example: mention_all_lookup_failed
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Always `false` on this response.
+                        example: false
+              examples:
+                mention_all_lookup_failed:
+                  summary: Group participants could not be loaded
+                  value:
+                    code: 502
+                    error: "mention_all: could not load the group participants; the message was not sent: websocket not connected"
+                    reason: mention_all_lookup_failed
+                    dispatched: false
+                    success: false
   /chat/send/edit:
     post:
       tags:
@@ -11802,6 +11869,8 @@ paths:
         **Rules:**
         - `Phone`, the message ID (`Id`, or the `MessageID`/`message_id` alias, which takes precedence) and `Body` are required
         - When the ID is unknown to this instance the edit is sent as a text edit
+        - `context_info`/`ContextInfo` carry a reply (`stanzaID` + `participant` together) and `mentionedJID`; mentions also go in `mention_info`. When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.
+        - Mentions are sent once each: the explicit ones first, in the order given, then the group participants when everyone is mentioned. Mentioning everyone (`mention_info.mention_all` or `@all` in `mention_info.mentions`) loads the group participants first; if that fails nothing is sent (502). `context_info.mention_all` is not read on this endpoint
       security:
         - ApiKeyAuth: []
       requestBody:
@@ -11959,6 +12028,36 @@ paths:
                     code: 500
                     error: "error sending edit message: server returned error 479"
                     success: false
+        "502":
+          description: |
+            Nothing was sent. The request asked to mention every participant of the group and the participants could not be loaded within 8 seconds. No message left, so the same request can be repeated without creating a duplicate.
+            - `reason` is always `mention_all_lookup_failed`
+            - `dispatched` is always `false`
+            - `error` is a text for logs that ends with the lookup error; do not parse it
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        example: mention_all_lookup_failed
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Always `false` on this response.
+                        example: false
+              examples:
+                mention_all_lookup_failed:
+                  summary: Group participants could not be loaded
+                  value:
+                    code: 502
+                    error: "mention_all: could not load the group participants; the message was not sent: websocket not connected"
+                    reason: mention_all_lookup_failed
+                    dispatched: false
+                    success: false
   /chat/send/image:
     post:
       tags:
@@ -11977,7 +12076,7 @@ paths:
         - `presence` (ms) shows a typing indicator and **delays the HTTP response** by that time.
         - `duration` (seconds) is snapped to the nearest of 86400, 604800 or 7776000.
         - `number_check: true` verifies the number first (400 `phone number is not registered on WhatsApp`).
-        - Replies: `ContextInfo.stanzaID` and `ContextInfo.participant` must be sent together (400 `missing Participant in ContextInfo`); add `quotedMessage` for a full preview. With the PascalCase `ContextInfo` key the object is only applied when it has `stanzaID` — to mention or forward without replying use `mention_info` (`mentioned_jid`, `mention_all`) or `forward_info.is_forwarded`.
+        - Replies: `stanzaID` and `participant` must be sent together, under `context_info` or `ContextInfo` (400 `missing Participant in ContextInfo`); add `quotedMessage` for a full preview. Mentions without a reply go in `mentionedJID` (either key) or in `mention_info` (`mentioned_jid`, `mention_all`); forwarding in `forward_info.is_forwarded`. When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.
         - Invalid media input returns 400 (`invalid media input: must be either base64 data URL or HTTP(S) URL`, `could not decode base64 data: ...`, `HTTP error 404 when downloading from URL`).
       security:
         - ApiKeyAuth: []
@@ -12210,6 +12309,36 @@ paths:
                   value:
                     code: 500
                     error: "Error sending message: server returned error 479"
+                    success: false
+        "502":
+          description: |
+            Nothing was sent. The request asked to mention every participant of the group and the participants could not be loaded within 8 seconds. No message left, so the same request can be repeated without creating a duplicate.
+            - `reason` is always `mention_all_lookup_failed`
+            - `dispatched` is always `false`
+            - `error` is a text for logs that ends with the lookup error; do not parse it
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        example: mention_all_lookup_failed
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Always `false` on this response.
+                        example: false
+              examples:
+                mention_all_lookup_failed:
+                  summary: Group participants could not be loaded
+                  value:
+                    code: 502
+                    error: "mention_all: could not load the group participants; the message was not sent: websocket not connected"
+                    reason: mention_all_lookup_failed
+                    dispatched: false
                     success: false
   /chat/send/audio:
     post:
@@ -12457,6 +12586,36 @@ paths:
                     code: 500
                     error: "Error sending message: server returned error 479"
                     success: false
+        "502":
+          description: |
+            Nothing was sent. The request asked to mention every participant of the group and the participants could not be loaded within 8 seconds. No message left, so the same request can be repeated without creating a duplicate.
+            - `reason` is always `mention_all_lookup_failed`
+            - `dispatched` is always `false`
+            - `error` is a text for logs that ends with the lookup error; do not parse it
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        example: mention_all_lookup_failed
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Always `false` on this response.
+                        example: false
+              examples:
+                mention_all_lookup_failed:
+                  summary: Group participants could not be loaded
+                  value:
+                    code: 502
+                    error: "mention_all: could not load the group participants; the message was not sent: websocket not connected"
+                    reason: mention_all_lookup_failed
+                    dispatched: false
+                    success: false
   /chat/send/document:
     post:
       tags:
@@ -12467,13 +12626,15 @@ paths:
 
         **Media input (`Document`):** a base64 data URL (`data:application/pdf;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout). No type restriction; the type comes from the data URL header or is detected from the downloaded content. PDFs get page count and a first-page thumbnail when they can be rendered.
 
-        **Accepted keys:** `Phone`, `Document`, `FileName`, `Id`, `MimeType` and `Caption` (matched case-insensitively, so `phone`/`document`/`filename` also work — but not `file_name`), `presence`/`Presence`, `duration`/`Duration`, `number_check`/`NumberCheck`, `ContextInfo` (case-insensitive; `context_info` is not read here), plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.
+        **Accepted keys:** `Phone`, `Document`, `FileName`, `Id`, `MimeType` and `Caption` (matched case-insensitively, so `phone`/`document`/`filename` also work — but not `file_name`), `presence`/`Presence`, `duration`/`Duration`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.
 
         **Rules:**
         - `Phone`, `Document` and `FileName` are required (`FileName` is what the recipient sees, include the extension).
         - `MimeType` overrides the detected type in the message.
         - `presence` (ms) shows a typing indicator and delays the HTTP response; `duration` is snapped to 86400, 604800 or 7776000; `number_check: true` verifies the number first.
-        - Replies need `ContextInfo.stanzaID` + `ContextInfo.participant` together; `ContextInfo` is only applied when it has `stanzaID` (use `mention_info`/`forward_info` for mentions or forwarding without a reply).
+        - Replies need `stanzaID` + `participant` together, under `context_info` or `ContextInfo`. Mentions without a reply go in `context_info.mentionedJID` or in `mention_info`; forwarding in `forward_info`.
+        - When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.
+        - Mentions are sent once each, in this order: `mentionedJID`, then the explicit entries of `mention_info`, then the group participants when everyone is mentioned. Mentioning everyone (`context_info.mention_all`, `mention_info.mention_all` or `@all` in `mention_info.mentions`) loads the group participants before the document is downloaded or uploaded; if that fails nothing is sent (502).
       security:
         - ApiKeyAuth: []
       requestBody:
@@ -12678,6 +12839,36 @@ paths:
                     code: 500
                     error: "Error sending message: server returned error 479"
                     success: false
+        "502":
+          description: |
+            Nothing was sent. The request asked to mention every participant of the group and the participants could not be loaded within 8 seconds. No message left, so the same request can be repeated without creating a duplicate.
+            - `reason` is always `mention_all_lookup_failed`
+            - `dispatched` is always `false`
+            - `error` is a text for logs that ends with the lookup error; do not parse it
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        example: mention_all_lookup_failed
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Always `false` on this response.
+                        example: false
+              examples:
+                mention_all_lookup_failed:
+                  summary: Group participants could not be loaded
+                  value:
+                    code: 502
+                    error: "mention_all: could not load the group participants; the message was not sent: websocket not connected"
+                    reason: mention_all_lookup_failed
+                    dispatched: false
+                    success: false
   /chat/send/video:
     post:
       tags:
@@ -12697,7 +12888,7 @@ paths:
         - `GIF: true` sends it as a looping GIF (videos longer than 6 s may not display as GIF).
         - `MimeType` only overrides the `mimetype` in the message; it does not bypass the format check.
         - `presence` (ms) shows a typing indicator and delays the HTTP response; `duration` is snapped to 86400, 604800 or 7776000; `number_check: true` verifies the number first.
-        - Replies need `ContextInfo.stanzaID` + `ContextInfo.participant` together; with the PascalCase `ContextInfo` key the object is only applied when it has `stanzaID` (use `mention_info`/`forward_info` otherwise).
+        - Replies need `stanzaID` + `participant` together, under `context_info` or `ContextInfo`. Mentions without a reply go in `mentionedJID` (either key) or in `mention_info`; forwarding in `forward_info`. When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.
       security:
         - ApiKeyAuth: []
       requestBody:
@@ -12898,6 +13089,36 @@ paths:
                     code: 500
                     error: "error sending message: server returned error 479"
                     success: false
+        "502":
+          description: |
+            Nothing was sent. The request asked to mention every participant of the group and the participants could not be loaded within 8 seconds. No message left, so the same request can be repeated without creating a duplicate.
+            - `reason` is always `mention_all_lookup_failed`
+            - `dispatched` is always `false`
+            - `error` is a text for logs that ends with the lookup error; do not parse it
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        example: mention_all_lookup_failed
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Always `false` on this response.
+                        example: false
+              examples:
+                mention_all_lookup_failed:
+                  summary: Group participants could not be loaded
+                  value:
+                    code: 502
+                    error: "mention_all: could not load the group participants; the message was not sent: websocket not connected"
+                    reason: mention_all_lookup_failed
+                    dispatched: false
+                    success: false
   /chat/send/ptv:
     post:
       tags:
@@ -13050,14 +13271,16 @@ paths:
 
         **Media input (`Sticker`):** a base64 data URL (`data:image/webp;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout). The detected type must be `image/jpeg`, `image/png`, `image/gif` or `image/webp` (400 `invalid sticker format. Supported: JPEG, PNG, GIF, WebP`). The file is sent **as is** (no conversion or resizing): WhatsApp clients expect a 512×512 WebP, so other formats may not render as a sticker.
 
-        **Accepted keys:** `Phone`, `Sticker`, `Id`, `MimeType`, `PngThumbnail` (case-insensitive), `is_animated`/`isAnimated`/`IsAnimated` (auto-detected for animated WebP and multi-frame GIF when omitted), `audio`/`Audio`, `audio_mime_type`/`AudioMimeType`, `audio_duration`/`AudioDuration`, `presence`/`Presence`, `number_check`/`NumberCheck`, `ContextInfo` (case-insensitive), plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.
+        **Accepted keys:** `Phone`, `Sticker`, `Id`, `MimeType`, `PngThumbnail` (case-insensitive), `is_animated`/`isAnimated`/`IsAnimated` (auto-detected for animated WebP and multi-frame GIF when omitted), `audio`/`Audio`, `audio_mime_type`/`AudioMimeType`, `audio_duration`/`AudioDuration`, `presence`/`Presence`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.
 
         **Rules:**
         - `Phone` and `Sticker` are required.
         - `PngThumbnail` is a **plain base64** PNG (no `data:` prefix).
         - No `Duration`/`ViewOnce` support on this endpoint.
         - `presence` (ms) shows a typing indicator and delays the HTTP response; `number_check: true` verifies the number first.
-        - Replies need `ContextInfo.stanzaID` + `ContextInfo.participant` together.
+        - Replies need `stanzaID` + `participant` together, under `context_info` or `ContextInfo`. Mentions without a reply go in `context_info.mentionedJID` or in `mention_info`.
+        - When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.
+        - Mentions are sent once each: the explicit ones first, in the order given, then the group participants when everyone is mentioned. Mentioning everyone (`context_info.mention_all`, `mention_info.mention_all` or `@all` in `mention_info.mentions`) loads the group participants before the sticker is downloaded or uploaded; if that fails nothing is sent (502).
       security:
         - ApiKeyAuth: []
       requestBody:
@@ -13247,6 +13470,36 @@ paths:
                     code: 500
                     error: "Error sending message: server returned error 479"
                     success: false
+        "502":
+          description: |
+            Nothing was sent. The request asked to mention every participant of the group and the participants could not be loaded within 8 seconds. No message left, so the same request can be repeated without creating a duplicate.
+            - `reason` is always `mention_all_lookup_failed`
+            - `dispatched` is always `false`
+            - `error` is a text for logs that ends with the lookup error; do not parse it
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        example: mention_all_lookup_failed
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Always `false` on this response.
+                        example: false
+              examples:
+                mention_all_lookup_failed:
+                  summary: Group participants could not be loaded
+                  value:
+                    code: 502
+                    error: "mention_all: could not load the group participants; the message was not sent: websocket not connected"
+                    reason: mention_all_lookup_failed
+                    dispatched: false
+                    success: false
   /chat/send/location:
     post:
       tags:
@@ -13255,7 +13508,7 @@ paths:
       description: |
         Sends a static location (map pin) to a contact or group.
 
-        **Accepted keys:** `Phone`, `Latitude`, `Longitude`, `Name`, `Id` (matched case-insensitively, so `latitude`/`longitude` also work), `presence`/`Presence`, `duration`/`Duration`, `number_check`/`NumberCheck`, `ContextInfo` (case-insensitive), plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.
+        **Accepted keys:** `Phone`, `Latitude`, `Longitude`, `Name`, `Id` (matched case-insensitively, so `latitude`/`longitude` also work), `presence`/`Presence`, `duration`/`Duration`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.
 
         **Rules:**
         - `Phone`, `Latitude` and `Longitude` are required. Coordinates are decimal degrees (numbers, not strings).
@@ -13265,7 +13518,9 @@ paths:
         - `presence` (ms) shows a typing indicator and delays the HTTP response.
         - `duration` is accepted but **not applied** on this endpoint.
         - `number_check: true` verifies the number first.
-        - Replies need `ContextInfo.stanzaID` + `ContextInfo.participant` together. Mentions via `mention_info`; forwarding via `forward_info.is_forwarded`.
+        - Replies need `stanzaID` + `participant` together, under `context_info` or `ContextInfo`. Mentions via `context_info.mentionedJID` or `mention_info`; forwarding via `forward_info.is_forwarded`.
+        - When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.
+        - Mentions are sent once each: the explicit ones first, in the order given, then the group participants when everyone is mentioned. Mentioning everyone (`mention_info.mention_all` or `@all` in `mention_info.mentions`) loads the group participants first; if that fails nothing is sent (502). `context_info.mention_all` is not read on this endpoint.
       security:
         - ApiKeyAuth: []
       requestBody:
@@ -13432,6 +13687,36 @@ paths:
                     code: 500
                     error: "error sending message: server returned error 479"
                     success: false
+        "502":
+          description: |
+            Nothing was sent. The request asked to mention every participant of the group and the participants could not be loaded within 8 seconds. No message left, so the same request can be repeated without creating a duplicate.
+            - `reason` is always `mention_all_lookup_failed`
+            - `dispatched` is always `false`
+            - `error` is a text for logs that ends with the lookup error; do not parse it
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        example: mention_all_lookup_failed
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Always `false` on this response.
+                        example: false
+              examples:
+                mention_all_lookup_failed:
+                  summary: Group participants could not be loaded
+                  value:
+                    code: 502
+                    error: "mention_all: could not load the group participants; the message was not sent: websocket not connected"
+                    reason: mention_all_lookup_failed
+                    dispatched: false
+                    success: false
   /chat/send/contact:
     post:
       tags:
@@ -13440,7 +13725,7 @@ paths:
       description: |
         Sends a contact card to a contact or group. The recipient sees `Name` and can open or save the card.
 
-        **Accepted keys:** `Phone`, `Name`, `Vcard`, `Id` (matched case-insensitively), `presence`/`Presence`, `duration`/`Duration`, `number_check`/`NumberCheck`, `ContextInfo` (case-insensitive), plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.
+        **Accepted keys:** `Phone`, `Name`, `Vcard`, `Id` (matched case-insensitively), `presence`/`Presence`, `duration`/`Duration`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.
 
         **Rules:**
         - `Phone`, `Name` and `Vcard` are required (400 `missing Name in Payload` / `missing Vcard in Payload`).
@@ -13449,7 +13734,9 @@ paths:
         - `presence` (ms) shows a typing indicator and delays the HTTP response.
         - `duration` is accepted but **not applied** on this endpoint.
         - `number_check: true` verifies the number first (400 `phone number is not registered on WhatsApp`).
-        - Replies need `ContextInfo.stanzaID` + `ContextInfo.participant` together (400 `missing Participant in ContextInfo`). Mentions via `mention_info`; forwarding via `forward_info.is_forwarded`.
+        - Replies need `stanzaID` + `participant` together, under `context_info` or `ContextInfo` (400 `missing Participant in ContextInfo`). Mentions via `context_info.mentionedJID` or `mention_info`; forwarding via `forward_info.is_forwarded`.
+        - When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.
+        - Mentions are sent once each: the explicit ones first, in the order given, then the group participants when everyone is mentioned. Mentioning everyone (`mention_info.mention_all` or `@all` in `mention_info.mentions`) loads the group participants first; if that fails nothing is sent (502). `context_info.mention_all` is not read on this endpoint.
       security:
         - ApiKeyAuth: []
       requestBody:
@@ -13618,6 +13905,36 @@ paths:
                   value:
                     code: 500
                     error: "error sending message: server returned error 479"
+                    success: false
+        "502":
+          description: |
+            Nothing was sent. The request asked to mention every participant of the group and the participants could not be loaded within 8 seconds. No message left, so the same request can be repeated without creating a duplicate.
+            - `reason` is always `mention_all_lookup_failed`
+            - `dispatched` is always `false`
+            - `error` is a text for logs that ends with the lookup error; do not parse it
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        example: mention_all_lookup_failed
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Always `false` on this response.
+                        example: false
+              examples:
+                mention_all_lookup_failed:
+                  summary: Group participants could not be loaded
+                  value:
+                    code: 502
+                    error: "mention_all: could not load the group participants; the message was not sent: websocket not connected"
+                    reason: mention_all_lookup_failed
+                    dispatched: false
                     success: false
   /chat/send/list:
     post:
@@ -13868,6 +14185,36 @@ paths:
                     code: 500
                     error: "Error sending message: server returned error 479"
                     success: false
+        "502":
+          description: |
+            Nothing was sent. The request asked to mention every participant of the group and the participants could not be loaded within 8 seconds. No message left, so the same request can be repeated without creating a duplicate.
+            - `reason` is always `mention_all_lookup_failed`
+            - `dispatched` is always `false`
+            - `error` is a text for logs that ends with the lookup error; do not parse it
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        example: mention_all_lookup_failed
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Always `false` on this response.
+                        example: false
+              examples:
+                mention_all_lookup_failed:
+                  summary: Group participants could not be loaded
+                  value:
+                    code: 502
+                    error: "mention_all: could not load the group participants; the message was not sent: websocket not connected"
+                    reason: mention_all_lookup_failed
+                    dispatched: false
+                    success: false
   /chat/send/poll:
     post:
       tags:
@@ -14066,6 +14413,36 @@ paths:
                   value:
                     code: 500
                     error: "failed to send poll: server returned error 479"
+                    success: false
+        "502":
+          description: |
+            Nothing was sent. The request asked to mention every participant of the group and the participants could not be loaded within 8 seconds. No message left, so the same request can be repeated without creating a duplicate.
+            - `reason` is always `mention_all_lookup_failed`
+            - `dispatched` is always `false`
+            - `error` is a text for logs that ends with the lookup error; do not parse it
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        example: mention_all_lookup_failed
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Always `false` on this response.
+                        example: false
+              examples:
+                mention_all_lookup_failed:
+                  summary: Group participants could not be loaded
+                  value:
+                    code: 502
+                    error: "mention_all: could not load the group participants; the message was not sent: websocket not connected"
+                    reason: mention_all_lookup_failed
+                    dispatched: false
                     success: false
   /chat/send/pollvote:
     post:
@@ -15794,14 +16171,34 @@ paths:
         - Limit to 1-3 buttons per card
         - Maintain consistent card structure throughout carousel
 
-        **Advanced Features:**
-        - Context info for replying to messages
-        - Mention support for tagging users
-        - Forward info for message forwarding
+        **Card media:**
+        - The media of the cards is downloaded and uploaded in parallel (up to 4 cards at a time); the cards keep the order of the request
+        - The whole media step is tied to the request and to a deadline (45 seconds by default, `GLOBAL_CAROUSEL_MEDIA_TIMEOUT_SECONDS`, 5 to 110). If the caller disconnects or the deadline passes, the work stops and nothing is sent
+        - The first card that fails cancels the others. A download or decoding failure answers 400 `error processing media:`. An upload interrupted because the media deadline passed or the caller went away answers the same 400 `error processing media:`. Any other upload failure answers 500 `failed to upload file:`. In every case nothing was sent
+
+        **Idempotency:**
+        - Send your own key in the `Idempotency-Key` header or in the `idempotency_key` field (1 to 255 visible ASCII characters, no spaces) and reuse it on every retry of the same carousel. `Id` keeps its meaning and is not the idempotency key
+        - A retry with the key of a carousel already sent returns 200 with the original `Id` and the response header `Idempotent-Replayed: true`; nothing is sent again
+        - 409 `carousel_dispatch_unknown` means an earlier attempt with this key may have left and is never repeated; 409 `carousel_idempotency_key_conflict` means the key was used with another recipient, text, card or quote
+        - A failure that provably happened before dispatch releases the key, so the same key can be retried. Keys are remembered for 30 days
+        - Without a key the endpoint behaves as before
+
+        **Other options:**
         - Presence and duration control
         - Number validation before sending
+        - `context_info`/`ContextInfo` is only validated (a `stanzaID` needs its `participant`): replies, mentions and forwarding are not applied to carousels, because the WhatsApp app does not offer them on this message type
       security:
         - ApiKeyAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          example: order-8842-carousel
       requestBody:
         required: true
         content:
@@ -15908,7 +16305,13 @@ paths:
                           Type: reply
       responses:
         "200":
-          description: Carousel message sent successfully
+          description: Carousel message sent successfully. A retry that reuses the idempotency key of a carousel already sent gets this same answer with the original `Id`, and nothing is sent again.
+          headers:
+            Idempotent-Replayed:
+              description: Present with the value `true` only when the answer comes from an earlier send with the same idempotency key.
+              schema:
+                type: string
+                example: "true"
           content:
             application/json:
               schema:
@@ -15940,13 +16343,42 @@ paths:
             - `phone number is not registered on WhatsApp`
             - `missing Participant in ContextInfo`
             - `failed to check if user is on WhatsApp:` followed by the WhatsApp lookup error
-            - `error processing media:` followed by the card media download or decoding error
+            - `error processing media:` followed by the card media download or decoding error, or by the upload error when the media deadline passed or the caller went away during the upload
             - `invalid media type`
+            - `idempotency key must be 1 to 255 visible ASCII characters, without spaces`, with `reason` `carousel_invalid_idempotency_key`
+            - `the Idempotency-Key header and the idempotency_key field carry different keys`, with `reason` `carousel_invalid_idempotency_key`
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code, present only on idempotency key errors.
+                        example: carousel_invalid_idempotency_key
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Present only on idempotency key errors, always `false`.
+                        example: false
               examples:
+                invalid_idempotency_key:
+                  summary: Invalid idempotency key
+                  value:
+                    code: 400
+                    error: idempotency key must be 1 to 255 visible ASCII characters, without spaces
+                    reason: carousel_invalid_idempotency_key
+                    dispatched: false
+                    success: false
+                idempotency_key_mismatch:
+                  summary: Header and field carry different keys
+                  value:
+                    code: 400
+                    error: the Idempotency-Key header and the idempotency_key field carry different keys
+                    reason: carousel_invalid_idempotency_key
+                    dispatched: false
+                    success: false
                 could_not_read_request_body:
                   summary: could not read request body
                   value:
@@ -16001,6 +16433,12 @@ paths:
                     code: 400
                     error: "error processing media: HTTP error 404 when downloading from URL"
                     success: false
+                card_media_deadline_passed_during_upload:
+                  summary: Media deadline passed during a card upload
+                  value:
+                    code: 400
+                    error: "error processing media: failed to execute request: context deadline exceeded"
+                    success: false
                 unknown_card_media_type:
                   summary: Unknown card media type
                   value:
@@ -16027,11 +16465,60 @@ paths:
                 code: 403
                 error: este recurso requer licença Enterprise; entre em contato com o suporte para adquirir acesso
                 success: false
+        "408":
+          description: The request ended (the caller disconnected or timed out) before the carousel was dispatched. Nothing was sent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+              example:
+                code: 408
+                error: request ended before dispatch; the carousel was not sent
+                success: false
+        "409":
+          description: |
+            Only with an idempotency key. Nothing was sent by this request. Possible `reason` values:
+            - `carousel_dispatch_unknown`: an earlier attempt with this key may already have left (it was interrupted, or its send ended without a clear answer). It is never sent again; do not retry with this key
+            - `carousel_idempotency_key_conflict`: the key was already used with another recipient, text, card or quote. `dispatched` is `false`
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        enum:
+                          - carousel_dispatch_unknown
+                          - carousel_idempotency_key_conflict
+                        example: carousel_dispatch_unknown
+                      dispatched:
+                        type: boolean
+                        description: Present only when the outcome is known. Absent with `carousel_dispatch_unknown`.
+                        example: false
+              examples:
+                dispatch_unknown:
+                  summary: carousel_dispatch_unknown
+                  value:
+                    code: 409
+                    error: a carousel with this idempotency key may already have been sent; it was not sent again
+                    reason: carousel_dispatch_unknown
+                    success: false
+                idempotency_key_conflict:
+                  summary: carousel_idempotency_key_conflict
+                  value:
+                    code: 409
+                    error: this idempotency key was already used with a different carousel; nothing was sent
+                    reason: carousel_idempotency_key_conflict
+                    dispatched: false
+                    success: false
         "500":
           description: |
             The session is missing, or preparing or sending the message failed. Possible `error` values:
             - `no session`
-            - `failed to upload file:` followed by the WhatsApp media upload error
+            - `failed to upload file:` followed by the WhatsApp media upload error (an upload cut by the media deadline answers 400 instead)
             - `Error sending carousel message:` followed by the WhatsApp send error
           content:
             application/json:
@@ -16055,6 +16542,32 @@ paths:
                   value:
                     code: 500
                     error: "Error sending carousel message: server returned error 479"
+                    success: false
+        "503":
+          description: Only with an idempotency key. The idempotency record could not be read or written, so the carousel was not sent. The same key can be retried.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - type: object
+                    properties:
+                      reason:
+                        type: string
+                        description: Stable reason code of this response.
+                        example: carousel_idempotency_unavailable
+                      dispatched:
+                        type: boolean
+                        description: Whether a message left. Always `false` on this response.
+                        example: false
+              examples:
+                idempotency_unavailable:
+                  summary: carousel_idempotency_unavailable
+                  value:
+                    code: 503
+                    error: the idempotency ledger is unavailable; the carousel was not sent
+                    reason: carousel_idempotency_unavailable
+                    dispatched: false
                     success: false
   /chat/downloadimage:
     post:
@@ -16871,6 +17384,23 @@ paths:
                 code: 401
                 error: unauthorized
                 success: false
+        "409":
+          description: "Conflict: Nothing was sent. The app state collection of this write (`regular_low`) is out of sync with WhatsApp and is being recovered, normally by the phone. `reason` is always `app_state_broken`. Repeat the same request after `retry_after_seconds`: one write per probe interval (60 seconds by default) goes to WhatsApp for real, and the collection is unblocked as soon as a write or a sync goes through. Meanwhile `GET /session/status` lists the collection under `app_state`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppStateBrokenError"
+              examples:
+                app_state_broken:
+                  summary: Collection out of sync with WhatsApp
+                  value:
+                    code: 409
+                    error: app state collection regular_low is out of sync with WhatsApp and is being recovered; nothing was sent, retry later
+                    reason: app_state_broken
+                    collection: regular_low
+                    retryable: true
+                    retry_after_seconds: 42
+                    success: false
         "500":
           description: "Internal Server Error: no WhatsApp session for this user, or WhatsApp rejected the `pin` mutation."
           content:
@@ -16997,6 +17527,23 @@ paths:
                 code: 401
                 error: unauthorized
                 success: false
+        "409":
+          description: "Conflict: Nothing was sent. The app state collection of this write (`regular_low`) is out of sync with WhatsApp and is being recovered, normally by the phone. `reason` is always `app_state_broken`. Repeat the same request after `retry_after_seconds`: one write per probe interval (60 seconds by default) goes to WhatsApp for real, and the collection is unblocked as soon as a write or a sync goes through. Meanwhile `GET /session/status` lists the collection under `app_state`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppStateBrokenError"
+              examples:
+                app_state_broken:
+                  summary: Collection out of sync with WhatsApp
+                  value:
+                    code: 409
+                    error: app state collection regular_low is out of sync with WhatsApp and is being recovered; nothing was sent, retry later
+                    reason: app_state_broken
+                    collection: regular_low
+                    retryable: true
+                    retry_after_seconds: 42
+                    success: false
         "500":
           description: "Internal Server Error: no WhatsApp session for this user, or WhatsApp rejected the `archive` mutation."
           content:
@@ -17135,6 +17682,23 @@ paths:
                 code: 401
                 error: unauthorized
                 success: false
+        "409":
+          description: "Conflict: Nothing was sent. The app state collection of this write (`regular_high`) is out of sync with WhatsApp and is being recovered, normally by the phone. `reason` is always `app_state_broken`. Repeat the same request after `retry_after_seconds`: one write per probe interval (60 seconds by default) goes to WhatsApp for real, and the collection is unblocked as soon as a write or a sync goes through. Meanwhile `GET /session/status` lists the collection under `app_state`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppStateBrokenError"
+              examples:
+                app_state_broken:
+                  summary: Collection out of sync with WhatsApp
+                  value:
+                    code: 409
+                    error: app state collection regular_high is out of sync with WhatsApp and is being recovered; nothing was sent, retry later
+                    reason: app_state_broken
+                    collection: regular_high
+                    retryable: true
+                    retry_after_seconds: 42
+                    success: false
         "500":
           description: "Internal Server Error: no WhatsApp session for this user, or WhatsApp rejected the `mute` mutation."
           content:
@@ -17275,6 +17839,23 @@ paths:
                 code: 401
                 error: unauthorized
                 success: false
+        "409":
+          description: "Conflict: Nothing was sent. The app state collection of this write (`regular_high`) is out of sync with WhatsApp and is being recovered, normally by the phone. `reason` is always `app_state_broken`. Repeat the same request after `retry_after_seconds`: one write per probe interval (60 seconds by default) goes to WhatsApp for real, and the collection is unblocked as soon as a write or a sync goes through. Meanwhile `GET /session/status` lists the collection under `app_state`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppStateBrokenError"
+              examples:
+                app_state_broken:
+                  summary: Collection out of sync with WhatsApp
+                  value:
+                    code: 409
+                    error: app state collection regular_high is out of sync with WhatsApp and is being recovered; nothing was sent, retry later
+                    reason: app_state_broken
+                    collection: regular_high
+                    retryable: true
+                    retry_after_seconds: 42
+                    success: false
         "500":
           description: "Internal Server Error: no WhatsApp session for this user, or WhatsApp rejected the `star` mutation."
           content:
@@ -17390,6 +17971,23 @@ paths:
                 code: 401
                 error: unauthorized
                 success: false
+        "409":
+          description: "Conflict: Nothing was sent. The app state collection of this write (`regular_high`) is out of sync with WhatsApp and is being recovered, normally by the phone. `reason` is always `app_state_broken`. Repeat the same request after `retry_after_seconds`: one write per probe interval (60 seconds by default) goes to WhatsApp for real, and the collection is unblocked as soon as a write or a sync goes through. Meanwhile `GET /session/status` lists the collection under `app_state`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppStateBrokenError"
+              examples:
+                app_state_broken:
+                  summary: Collection out of sync with WhatsApp
+                  value:
+                    code: 409
+                    error: app state collection regular_high is out of sync with WhatsApp and is being recovered; nothing was sent, retry later
+                    reason: app_state_broken
+                    collection: regular_high
+                    retryable: true
+                    retry_after_seconds: 42
+                    success: false
         "500":
           description: "Internal Server Error: no WhatsApp session for this user, or WhatsApp rejected the `deleteChat` mutation."
           content:
@@ -17529,15 +18127,33 @@ paths:
                 error: unauthorized
                 success: false
         "409":
-          description: "Conflict: the gateway does not know the current Favorites list. Send the complete list with `PUT /chat/favorites`, or retry with `force: true` and `favorite: true`."
+          description: |
+            Conflict. Nothing was sent. Two cases:
+            - The gateway does not know the current Favorites list. Send the complete list with `PUT /chat/favorites`, or retry with `force: true` and `favorite: true`. This answer has no `reason`.
+            - Nothing was sent. The app state collection of this write (`regular_high`) is out of sync with WhatsApp and is being recovered, normally by the phone. `reason` is always `app_state_broken`. Repeat the same request after `retry_after_seconds`: one write per probe interval (60 seconds by default) goes to WhatsApp for real, and the collection is unblocked as soon as a write or a sync goes through. Meanwhile `GET /session/status` lists the collection under `app_state`.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-              example:
-                code: 409
-                error: current favorites list is unknown to this gateway; send the complete list with PUT /chat/favorites, or force=true with favorite=true to replace it with only this chat
-                success: false
+                anyOf:
+                  - $ref: "#/components/schemas/ErrorEnvelope"
+                  - $ref: "#/components/schemas/AppStateBrokenError"
+              examples:
+                favorites_list_unknown:
+                  summary: Current Favorites list unknown to the gateway
+                  value:
+                    code: 409
+                    error: current favorites list is unknown to this gateway; send the complete list with PUT /chat/favorites, or force=true with favorite=true to replace it with only this chat
+                    success: false
+                app_state_broken:
+                  summary: Collection out of sync with WhatsApp
+                  value:
+                    code: 409
+                    error: app state collection regular_high is out of sync with WhatsApp and is being recovered; nothing was sent, retry later
+                    reason: app_state_broken
+                    collection: regular_high
+                    retryable: true
+                    retry_after_seconds: 42
+                    success: false
         "500":
           description: "Internal Server Error: no WhatsApp session for this user, or WhatsApp rejected the app-state update."
           content:
@@ -17760,6 +18376,23 @@ paths:
                 code: 401
                 error: unauthorized
                 success: false
+        "409":
+          description: "Conflict: Nothing was sent. The app state collection of this write (`regular_high`) is out of sync with WhatsApp and is being recovered, normally by the phone. `reason` is always `app_state_broken`. Repeat the same request after `retry_after_seconds`: one write per probe interval (60 seconds by default) goes to WhatsApp for real, and the collection is unblocked as soon as a write or a sync goes through. Meanwhile `GET /session/status` lists the collection under `app_state`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppStateBrokenError"
+              examples:
+                app_state_broken:
+                  summary: Collection out of sync with WhatsApp
+                  value:
+                    code: 409
+                    error: app state collection regular_high is out of sync with WhatsApp and is being recovered; nothing was sent, retry later
+                    reason: app_state_broken
+                    collection: regular_high
+                    retryable: true
+                    retry_after_seconds: 42
+                    success: false
         "500":
           description: "Internal Server Error: no WhatsApp session for this user, or WhatsApp rejected the app-state update."
           content:
@@ -18552,6 +19185,23 @@ paths:
                 code: 401
                 error: unauthorized
                 success: false
+        "409":
+          description: "Conflict: Nothing was sent. The app state collection of this write (`regular`) is out of sync with WhatsApp and is being recovered, normally by the phone. `reason` is always `app_state_broken`. Repeat the same request after `retry_after_seconds`: one write per probe interval (60 seconds by default) goes to WhatsApp for real, and the collection is unblocked as soon as a write or a sync goes through. Meanwhile `GET /session/status` lists the collection under `app_state`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppStateBrokenError"
+              examples:
+                app_state_broken:
+                  summary: Collection out of sync with WhatsApp
+                  value:
+                    code: 409
+                    error: app state collection regular is out of sync with WhatsApp and is being recovered; nothing was sent, retry later
+                    reason: app_state_broken
+                    collection: regular
+                    retryable: true
+                    retry_after_seconds: 42
+                    success: false
         "500":
           description: "Internal Server Error: no WhatsApp session for this user, or WhatsApp rejected the `label_edit` mutation."
           content:
@@ -18676,6 +19326,23 @@ paths:
                 code: 401
                 error: unauthorized
                 success: false
+        "409":
+          description: "Conflict: Nothing was sent. The app state collection of this write (`regular`) is out of sync with WhatsApp and is being recovered, normally by the phone. `reason` is always `app_state_broken`. Repeat the same request after `retry_after_seconds`: one write per probe interval (60 seconds by default) goes to WhatsApp for real, and the collection is unblocked as soon as a write or a sync goes through. Meanwhile `GET /session/status` lists the collection under `app_state`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppStateBrokenError"
+              examples:
+                app_state_broken:
+                  summary: Collection out of sync with WhatsApp
+                  value:
+                    code: 409
+                    error: app state collection regular is out of sync with WhatsApp and is being recovered; nothing was sent, retry later
+                    reason: app_state_broken
+                    collection: regular
+                    retryable: true
+                    retry_after_seconds: 42
+                    success: false
         "500":
           description: "Internal Server Error: no WhatsApp session for this user, or WhatsApp rejected the `label_jid` mutation."
           content:
@@ -18785,6 +19452,23 @@ paths:
                 code: 401
                 error: unauthorized
                 success: false
+        "409":
+          description: "Conflict: Nothing was sent. The app state collection of this write (`regular`) is out of sync with WhatsApp and is being recovered, normally by the phone. `reason` is always `app_state_broken`. Repeat the same request after `retry_after_seconds`: one write per probe interval (60 seconds by default) goes to WhatsApp for real, and the collection is unblocked as soon as a write or a sync goes through. Meanwhile `GET /session/status` lists the collection under `app_state`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppStateBrokenError"
+              examples:
+                app_state_broken:
+                  summary: Collection out of sync with WhatsApp
+                  value:
+                    code: 409
+                    error: app state collection regular is out of sync with WhatsApp and is being recovered; nothing was sent, retry later
+                    reason: app_state_broken
+                    collection: regular
+                    retryable: true
+                    retry_after_seconds: 42
+                    success: false
         "500":
           description: "Internal Server Error: no WhatsApp session for this user, or WhatsApp rejected the `label_message` mutation."
           content:
@@ -25932,7 +26616,8 @@ paths:
         **Rules:**
         - This is a full replace, not a merge: an omitted `callsEnabled` or `callRecord` is saved as `false`, and an omitted `callSttUrl`, `callLlmUrl`, `callTtsUrl`, `callSystemPrompt` or `callGreeting` is cleared.
         - `callProviderToken` is the only field kept when omitted; send a new value to replace it.
-        - `callInboundMode` defaults to `webhook` when empty and must be `manual`, `bot`, `ivr`, `ai`, `webhook` or `reject` (**400** otherwise).
+        - `callInboundMode` defaults to `webhook` when empty and must be `manual`, `passive`, `bot`, `ivr`, `ai`, `webhook` or `reject` (**400** otherwise).
+        - `passive` keeps the engine attached for outbound calls (`POST /call/dial`) and for the raw `CallOffer`/`CallAccept`/`CallTerminate` webhooks, but the engine refuses every inbound offer before engaging it: no `<preaccept>`, no relay-latency answer, no media. Use it when inbound calls belong to the primary device.
         - `bot`, `ivr` and `ai` are accepted but the voice-agent is not available in this build: inbound calls in those modes are rejected by the engine.
         - The request body is an object; send `{}` to reset everything except the provider token.
 
@@ -26010,7 +26695,7 @@ paths:
                   summary: Unknown inbound mode
                   value:
                     code: 400
-                    error: "invalid call_inbound_mode: must be manual, bot, ivr, ai, webhook, or reject"
+                    error: "invalid call_inbound_mode: must be manual, passive, bot, ivr, ai, webhook, or reject"
                     success: false
         "401":
           description: Missing or invalid user token (header `token` or query `token`).
@@ -44163,6 +44848,23 @@ paths:
                 code: 401
                 error: unauthorized
                 success: false
+        "409":
+          description: "Conflict: Nothing was sent. The app state collection of this write (`regular_low`) is out of sync with WhatsApp and is being recovered, normally by the phone. `reason` is always `app_state_broken`. Repeat the same request after `retry_after_seconds`: one write per probe interval (60 seconds by default) goes to WhatsApp for real, and the collection is unblocked as soon as a write or a sync goes through. Meanwhile `GET /session/status` lists the collection under `app_state`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppStateBrokenError"
+              examples:
+                app_state_broken:
+                  summary: Collection out of sync with WhatsApp
+                  value:
+                    code: 409
+                    error: app state collection regular_low is out of sync with WhatsApp and is being recovered; nothing was sent, retry later
+                    reason: app_state_broken
+                    collection: regular_low
+                    retryable: true
+                    retry_after_seconds: 42
+                    success: false
         "500":
           description: "Internal Server Error: no WhatsApp session, or the app state patch could not be written (store or keys unavailable, sync failure, cancellation or a WhatsApp error). The reason is only logged."
           content:
@@ -62333,6 +63035,10 @@ components:
           type: boolean
           example: true
           description: Optional. Set to true to force emission of API echo events for this specific message, regardless of global or per-session echo settings. When enabled, a synthetic Message event with Info.IsFromAPI=true will be emitted through your configured transports/webhook after the message is successfully sent. This allows individual message-level control over echo behavior, overriding both ECHO_API_MESSAGES_ENABLED (global) and the per-session echo_api_messages setting. Useful for selectively tracking specific API-sent messages through your event pipeline.
+        context_info:
+          allOf:
+            - $ref: "#/components/schemas/ContextInfo"
+          description: Canonical spelling of `ContextInfo` (reply and `mentionedJID`). When both keys are sent they are merged field by field and a field set in `context_info` wins; the reply is taken whole from the key that has the `stanzaID` (`context_info` first).
         ContextInfo:
           $ref: "#/components/schemas/ContextInfo"
     MessageLocation:
@@ -62380,6 +63086,10 @@ components:
           type: boolean
           example: true
           description: Optional. Set to true to force emission of API echo events for this specific message, regardless of global or per-session echo settings. When enabled, a synthetic Message event with Info.IsFromAPI=true will be emitted through your configured transports/webhook after the message is successfully sent. This allows individual message-level control over echo behavior, overriding both ECHO_API_MESSAGES_ENABLED (global) and the per-session echo_api_messages setting. Useful for selectively tracking specific API-sent messages through your event pipeline.
+        context_info:
+          allOf:
+            - $ref: "#/components/schemas/ContextInfo"
+          description: Canonical spelling of `ContextInfo` (reply and `mentionedJID`). When both keys are sent they are merged field by field and a field set in `context_info` wins; the reply is taken whole from the key that has the `stanzaID` (`context_info` first).
         ContextInfo:
           $ref: "#/components/schemas/ContextInfo"
     ReactionText:
@@ -62748,7 +63458,7 @@ components:
           properties:
             mention_all:
               type: boolean
-              description: In a group, mentions every participant (read from the group info) and stops there, so `mentions` is not read after it. Ignored outside groups.
+              description: In a group, mentions every participant (read from the group info), after the explicit `mentioned_jid` and `mentions` entries, which are kept. Ignored outside groups.
               example: false
             mentioned_jid:
               type: array
@@ -62781,11 +63491,11 @@ components:
         ContextInfo:
           allOf:
             - $ref: "#/components/schemas/ContextInfo"
-          description: "Read only when it carries `StanzaID` and `context_info` does not; it then replaces `context_info`. Otherwise it is ignored as a whole without an error: a `Participant` alone, or `MentionedJID` without `StanzaID`, has no effect here. Send those under `context_info`."
+          description: "PascalCase spelling of `context_info`. When both keys are sent they are merged field by field and a field set in `context_info` wins; the reply is taken whole from the key that has the `StanzaID` (`context_info` first). Without a `StanzaID` this key only adds `MentionedJID` and `GroupMentions`; a `Participant` alone here is ignored without an error."
         context_info:
           allOf:
             - $ref: "#/components/schemas/ContextInfo"
-          description: Snake_case alias of `ContextInfo` (reply/quote/mentions). When both are sent, `context_info` wins unless it has no `StanzaID`.
+          description: Canonical spelling of `ContextInfo` (reply/quote/mentions). When both are sent they are merged field by field and a field set here wins; the reply is taken whole from the key that has the `StanzaID` (`context_info` first).
       example:
         Phone: "5511999999999"
         Link: https://example.com/promo
@@ -63554,6 +64264,12 @@ components:
           type: string
           example: "5511999999999"
           description: Recipient phone number with country code (without +) or group JID.
+        idempotency_key:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: order-8842-carousel
+          description: Optional idempotency key (1 to 255 visible ASCII characters, no spaces), equivalent to the `Idempotency-Key` header. Reuse it on every retry of the same carousel; a retry of a carousel already sent returns the original result and sends nothing. `Id` is unrelated to it.
         Message:
           type: string
           example: Check out our featured products!
@@ -63693,6 +64409,10 @@ components:
           type: boolean
           example: true
           description: Optional animated sticker flag override (accepts `is_animated`, `isAnimated`, or `IsAnimated`). Automatically set to `true` when an animated WebP (`VP8X` animation bit / `ANIM` chunk) or multi-frame GIF is detected.
+        context_info:
+          allOf:
+            - $ref: "#/components/schemas/ContextInfo"
+          description: Canonical spelling of `ContextInfo` (reply and `mentionedJID`). When both keys are sent they are merged field by field and a field set in `context_info` wins; the reply is taken whole from the key that has the `stanzaID` (`context_info` first).
         ContextInfo:
           $ref: "#/components/schemas/ContextInfo"
     MessageDocument:
@@ -63767,6 +64487,10 @@ components:
                   group_subject:
                     type: string
                     example: ZuckZapGo
+        context_info:
+          allOf:
+            - $ref: "#/components/schemas/ContextInfo"
+          description: Canonical spelling of `ContextInfo` (reply and `mentionedJID`). When both keys are sent they are merged field by field and a field set in `context_info` wins; the reply is taken whole from the key that has the `stanzaID` (`context_info` first).
         ContextInfo:
           $ref: "#/components/schemas/ContextInfo"
     DeleteMessage:
@@ -64311,6 +65035,102 @@ components:
           type: string
           description: Group JID (`@g.us`).
           example: "120363000000000011@g.us"
+    AppStateBrokenError:
+      description: Error envelope of the `409` answered when the app state collection of a write is out of sync with WhatsApp. Nothing was sent.
+      allOf:
+        - $ref: "#/components/schemas/ErrorEnvelope"
+        - type: object
+          properties:
+            reason:
+              type: string
+              description: Stable reason code. Always `app_state_broken` on this response.
+              example: app_state_broken
+            collection:
+              type: string
+              description: App state collection that stopped verifying.
+              enum:
+                - regular
+                - regular_high
+                - regular_low
+              example: regular
+            retryable:
+              type: boolean
+              description: Always `true`. The same request can be repeated.
+              example: true
+            retry_after_seconds:
+              type: integer
+              minimum: 1
+              description: Seconds until the next write to this collection is sent to WhatsApp for real. At least 1 and at most the probe interval (60 by default).
+              example: 42
+    SessionStatusAppStateCollection:
+      type: object
+      description: One app state collection that is out of sync with WhatsApp.
+      properties:
+        collection:
+          type: string
+          description: Name of the collection.
+          enum:
+            - critical_block
+            - critical_unblock_low
+            - regular
+            - regular_high
+            - regular_low
+          example: regular
+        state:
+          type: string
+          description: "`broken` while the collection waits for recovery, `recovering` while a background recovery is running. Writes answer `409` `app_state_broken` in both."
+          enum:
+            - broken
+            - recovering
+          example: recovering
+        cause:
+          type: string
+          description: "Why the collection was marked: `lthash_mismatch` or `mac_mismatch` when its patches no longer verify, `update_conflict` when WhatsApp kept refusing the write after a resync."
+          enum:
+            - lthash_mismatch
+            - mac_mismatch
+            - update_conflict
+          example: lthash_mismatch
+        broken_at:
+          type: integer
+          format: int64
+          description: Unix time when the collection was first seen out of sync.
+          example: 1757865600
+        last_recovery_attempt_at:
+          type: integer
+          format: int64
+          description: Unix time when the last background recovery started. `0` when none started yet.
+          example: 1757865605
+        last_error:
+          type: string
+          description: Last error seen for the collection, cut at 240 bytes. For logs only. Do not parse it.
+          example: "failed to decode app state regular patches: failed to verify patch v14 with key 000000000001: mismatching LTHash"
+        retryable:
+          type: boolean
+          description: Always `true`.
+          example: true
+        retry_after_seconds:
+          type: integer
+          minimum: 1
+          description: Seconds until the next write to this collection is sent to WhatsApp for real.
+          example: 42
+    SessionStatusAppState:
+      type: object
+      description: Health of the app state collections of the instance. Kept in memory, so it starts empty after a restart and is not shared between replicas.
+      required:
+        - healthy
+        - collections
+      properties:
+        healthy:
+          type: boolean
+          description: "`true` when no collection is out of sync."
+          example: true
+        collections:
+          type: array
+          description: Only the collections that are out of sync, sorted by name. Empty when everything is healthy.
+          items:
+            $ref: "#/components/schemas/SessionStatusAppStateCollection"
+          example: []
     SessionStatus:
       type: object
       description: Connection, pairing and configuration snapshot of the instance returned by `GET /session/status`.
@@ -64478,6 +65298,8 @@ components:
           format: int64
           description: Unix time when the snapshot was built.
           example: 1757865600
+        app_state:
+          $ref: "#/components/schemas/SessionStatusAppState"
     ProxyConfig:
       type: object
       description: Proxy block of the session status.
@@ -64756,6 +65578,10 @@ components:
           type: string
           example: This is the updated message
           description: "New message content: the new text for a text message, or the new caption for an image/video/document."
+        context_info:
+          allOf:
+            - $ref: "#/components/schemas/ContextInfo"
+          description: Canonical spelling of `ContextInfo` (reply and `mentionedJID`). When both keys are sent they are merged field by field and a field set in `context_info` wins; the reply is taken whole from the key that has the `stanzaID` (`context_info` first).
         ContextInfo:
           type: object
           description: Optional context info for replies
@@ -66083,9 +66909,10 @@ components:
           example: true
         callInboundMode:
           type: string
-          description: How inbound calls are handled. Empty or omitted means `webhook`. `reject` keeps the engine off entirely. `bot`, `ivr` and `ai` are accepted, but the voice-agent is unavailable in this build and such calls are rejected.
+          description: How inbound calls are handled. Empty or omitted means `webhook`. `passive` keeps the engine attached for OUTBOUND calls and the raw call webhooks, but refuses every inbound offer before engaging it — no `<preaccept>`, no relay-latency answer and no media — so inbound calls are left to the primary device. `reject` keeps the engine off entirely. `bot`, `ivr` and `ai` are accepted, but the voice-agent is unavailable in this build and such calls are rejected.
           enum:
             - manual
+            - passive
             - bot
             - ivr
             - ai
@@ -76187,6 +77014,7 @@ components:
                   description: Inbound handling mode (`webhook` when unset).
                   enum:
                     - manual
+                    - passive
                     - bot
                     - ivr
                     - ai
