@@ -1,17 +1,17 @@
 {
   "brand": "ZuckZapGo",
   "files": {
-    "README.md": "610b56875223d3f8ecbf08311aaf7549f81551b2a98b5be29854659c2e75e554",
+    "README.md": "04477acefe05a6a1a94c9f685e7ae41f686526f60fa16a218b733da7d66e1556",
     "api/connector-llm.txt": "3a7654d08646945cf6957d99ff8111d9f1ca4f7b8a7b50354ad94c7836fecf01",
     "api/events-llm.txt": "b0e6515375814309b1ce9590137a89abf773ab3bf97cbeb85e7d42d0bd01801e",
     "api/llm.txt": "917ce6f90880892e554388ee7c619838140d5d85dbd4d3baecbd1a1cf7ec6c00",
     "api/network-route-llm.txt": "ba3ba6a04f7e06154a2a0ffe5922affbd1919b57ba3e44b885aaaeb78a5d976d",
-    "api/spec.yml": "692d2fb479b8a2c9f108ad6958f5fe6106c6a383a78638c0e59e9e6c1c039477",
-    "api/swagger.json": "4b4a9cc1ce7beb796a554ce03d3e9a3f0e00bc72bdf8ea11030ca5d6610d3f49",
-    "api/swagger.yaml": "6390aaa16d376bd49104f1506ca9d2255ead3e760f270c35d187e6a8b8509b2f",
-    "docs/CONFIGURATION.md": "8677c01a818d5d3693b89509afe0c480d812d0c37a239879be4a607a89402b92",
+    "api/spec.yml": "2a0b67f4f50d4676add2e9451f1ae2cfb5b57410acf991f6ff5f2bf6e6d9be28",
+    "api/swagger.json": "626d4fb908f86c805aee38920a754c5dd6d6af88edff925f7e3122f880ea14fa",
+    "api/swagger.yaml": "8303921987b09e52b3cf915389a750311639b5f246e071295829017a203d9e0c",
+    "docs/CONFIGURATION.md": "6eeb6a31407be89fc708dd5fc55e106a6c606701802448eba4f49b41c7986f0f",
     "docs/INDEX.md": "0ff1a2cb65f1d8666474e25621236573a50999dbd2bbad62dd64c612b2ba88ca",
-    "docs/INSTALL.md": "ae88b6a6f30d73fb21915200c715b9946f14693f62c92aacc6ead08d2a1af06e",
+    "docs/INSTALL.md": "d4f10988ce68f0765354d380b280bf14dfa2e95a049aa1c288093f5b86f55b67",
     "docs/call-audio-implementation-guide.md": "618d5cfd1e62169b946eb9b15f6617a486eb5d9a72d06e934889cf4169c23ec8",
     "docs/call-video-guide.md": "d31682d0d34afa1ececdba757548d609dcf1e4c5a77612784bbcd853ce332948",
     "docs/calls-media-install.md": "452fff074a020ba182b6aa2f65ee6be77f93def3d2df7470a92e2d4ef992118d",
@@ -29,6 +29,6 @@
   },
   "public_repository": "guilhermejansen/use-zuckzapgo",
   "schema": 1,
-  "source_commit": "a128e686ceb84bd7afec8d4529ac8c9196744cc9",
-  "version": "2.7.3"
+  "source_commit": "d4004db3bffc99d843f0cb0b7a0c128c40064a55",
+  "version": "2.7.4"
 }
