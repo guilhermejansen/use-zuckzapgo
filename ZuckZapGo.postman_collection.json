@@ -1,7 +1,7 @@
 {
   "info": {
-    "_postman_id": "bf6eb3c6-6dcb-5d10-a1c4-0e35a16966ec",
-    "name": "ZUCKZAPGO v2.7.3",
+    "_postman_id": "1cc2f074-862d-5aa3-9643-80e072e466d1",
+    "name": "ZUCKZAPGO v2.7.4",
     "description": "ZUCKZAPGO implements a multi user and multi device REST API for WhatsApp.\n\n<h2>Authentication</h2><ul><li>Standard Endpoints: Include the token header with a valid user token (matches tokens stored in the users database table).</li><li>Admin Endpoints: Use the Authorization header with the admin token (set in .env as ZUCKZAPGO_ADMIN_TOKEN).</li></ul><h2>Admin Setup:</h2>You can manage users and do some tests by using the builtin dashboard [here](/dashboard).<h3>Add a Sample User via API</h3>Run this command to create a test user:<pre><code>curl -X POST http://localhost:8080/admin/users \\ \n-H \"Authorization: $ZUCKZAPGO_ADMIN_TOKEN\" \\ \n-H \"Content-Type: application/json\" \\ \n-d '{\"name\": \"John\", \"token\": \"Z1234ABCCXD\"}' </code> </pre>\n\n<h2>Webhook Configuration</h2>To receive WhatsApp messages:<ul><li>Host your own server (to process incoming messages).</li><li>Set its URL as the webhook via the [webhook](#Webhook) API call.</li></ul><h2>Phone number format:</h2><ul><li>Required: Country code (e.g. <b>5491155553934</b> for Argentina</li><li>Do not prefix with a plus sign (+), as natively whatsapp requires no plus sign prefix.</li></ul>\n\n<h2>Global Dispatcher Flags &amp; API Echo</h2><p>Configure tenant-level skips for the shared dispatcher via <code>/session/globaltransports/config</code> and toggle <code>Info.IsFromAPI</code> emission through <code>/session/echo/api</code>. Both flows are surfaced in the dashboard and Postman collection.</p>\n\n<h2>📞 Calls — LLM build guide</h2><p>Building a WhatsApp <b>voice or video call</b> integration? Open <a href=\"/api/llm.txt\" target=\"_blank\" rel=\"noopener\"><b>llm.txt</b></a> — a complete, self-contained spec you can paste into any LLM (Claude, GPT, Gemini, …) to generate a perfect calls integration (REST control + bidirectional PCM audio over WebSocket + bidirectional H.264 video over WebSocket + passkey pairing appendix). It also surfaces as the external-docs link on the <code>Call</code> tag below.</p>\n\n<h2>📱 Native mobile egress — operator and LLM guides</h2><p>Provision a fail-closed, TCP-only Tailscale exit route per session with <code>POST /session/network-route</code>, inspect it with <code>GET /session/network-route</code>, and — when a route cannot converge and is holding the session offline — remove it with <code>DELETE /session/network-route</code>, an explicit operator action that returns the session to legacy proxy or direct egress. Read the <a href=\"/docs/network-route.md\" target=\"_blank\" rel=\"noopener\">operator guide</a> or paste <a href=\"/api/network-route-llm.txt\" target=\"_blank\" rel=\"noopener\"><b>network-route-llm.txt</b></a> into an LLM for the complete integration contract. Auth keys are write-only and must never be persisted, returned, or logged.</p>\n\n<h2>🔌 Connector — embeddable pairing widget</h2><p>Embed WhatsApp pairing (QR, phone code, or passkey) in any app with one <code>&lt;script&gt;</code> — without ever exposing the real instance token to the browser. Your backend mints a short-lived ephemeral token via <code>POST /session/connector/token</code>; the browser runs <code>ZZ.connector.open({ token })</code> against the <b>Connector</b> tag's <code>/connector/*</code> routes. Paste-into-any-LLM guide: <a href=\"/api/connector-llm.txt\" target=\"_blank\" rel=\"noopener\"><b>connector-llm.txt</b></a>. Full docs hub for API users &amp; LLMs: <a href=\"/docs\" target=\"_blank\" rel=\"noopener\">/docs</a>.</p>\n\nGenerated from static/api/spec.yml (OpenAPI 3.0.0).\n\n**Variables:** set `base_url`, `api_token` (user token, sent as the `token` header) and `admin_token` (sent as the `Authorization` header on admin routes). Path variables are prefilled with documentation examples.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -17350,7 +17350,7 @@
                 "status"
               ]
             },
-            "description": "Returns a snapshot of the instance: socket and login state, connection health, stored configuration (webhook, events, skip flags, proxy, S3, RabbitMQ) and the pending passkey pairing state.\n\n**Rules:**\n- Always answers 200 for a valid token, even without a client (`hasClient: false`, `connectionHealth: no_client`).\n- `connectionHealth` is derived in this order: `no_client`, `disconnected`, `connected_not_logged`, `connected`.\n- `expiration` is the remaining lifetime in seconds computed from the stored expiration timestamp; without a stored expiration it is the negative current Unix time.\n- `avatar_url` comes from a 24-hour cache; when it is empty and the session is logged in, the avatar is fetched in the background for the next call.\n- The configuration blocks are read from the database. When that read fails, `s3_config` and `rabbitmq_config` fall back to `{\"enabled\": false}`.\n- The response includes secrets stored for the instance (the instance `token`, the S3 access key and the RabbitMQ URL). Call it only from trusted backends; the browser-facing `GET /connector/status` removes them.\n- `isFromAPI` mirrors `echo_api_messages`.\n"
+            "description": "Returns a snapshot of the instance: socket and login state, connection health, stored configuration (webhook, events, skip flags, proxy, S3, RabbitMQ) and the pending passkey pairing state.\n\n**Rules:**\n- Always answers 200 for a valid token, even without a client (`hasClient: false`, `connectionHealth: no_client`).\n- `connectionHealth` is derived in this order: `no_client`, `disconnected`, `connected_not_logged`, `connected`.\n- `expiration` is the remaining lifetime in seconds computed from the stored expiration timestamp; without a stored expiration it is the negative current Unix time.\n- `avatar_url` comes from a 24-hour cache; when it is empty and the session is logged in, the avatar is fetched in the background for the next call.\n- The configuration blocks are read from the database. When that read fails, `s3_config` and `rabbitmq_config` fall back to `{\"enabled\": false}`.\n- The response includes secrets stored for the instance (the instance `token`, the S3 access key and the RabbitMQ URL). Call it only from trusted backends; the browser-facing `GET /connector/status` removes them.\n- `isFromAPI` mirrors `echo_api_messages`.\n- `app_state` is always present. `healthy` is `true` and `collections` is empty unless an app state collection (labels, pin, archive, mute, star, favorites, read state) is out of sync with WhatsApp; while a collection is listed, writes to it answer `409` with `reason` `app_state_broken`. The list is kept in memory: it starts empty after a restart and is not shared between replicas.\n"
           },
           "response": [
             {
@@ -17386,7 +17386,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"code\": 200,\n  \"data\": {\n    \"id\": \"bec45bb93cbd24cbec32941ec3c93a12\",\n    \"name\": \"Support Line\",\n    \"avatar_url\": \"https://pps.whatsapp.net/v/t61.24694-24/example_avatar.jpg\",\n    \"connected\": true,\n    \"loggedIn\": true,\n    \"hasClient\": true,\n    \"connectionHealth\": \"connected\",\n    \"lastSuccessfulConnect\": 1757862000,\n    \"autoReconnectErrors\": 0,\n    \"enableAutoReconnect\": true,\n    \"expiration\": 86400,\n    \"token\": \"YOUR_USER_TOKEN\",\n    \"jid\": \"5511999999999:12@s.whatsapp.net\",\n    \"webhook\": \"https://example.com/webhook\",\n    \"events\": \"Message,ReadReceipt\",\n    \"proxy_url\": \"\",\n    \"qrcode\": \"\",\n    \"skip_media_download\": false,\n    \"skip_groups\": false,\n    \"skip_newsletters\": false,\n    \"skip_broadcasts\": true,\n    \"skip_own_messages\": false,\n    \"echo_api_messages\": false,\n    \"skip_calls\": false,\n    \"call_reject_message\": \"Sorry, I cannot take calls at the moment.\",\n    \"call_reject_type\": \"busy\",\n    \"globalTransportSkips\": {\n      \"skipGlobalWebhook\": false,\n      \"skipGlobalRabbitMQ\": false,\n      \"skipGlobalSQS\": false,\n      \"skipGlobalRedis\": false,\n      \"skipGlobalWebSocket\": false,\n      \"skipGlobalS3\": false\n    },\n    \"isFromAPI\": false,\n    \"auto_presence_unavailable\": false,\n    \"proxy_config\": {\n      \"enabled\": false,\n      \"proxy_url\": \"\"\n    },\n    \"s3_config\": {\n      \"enabled\": true,\n      \"endpoint\": \"https://s3.us-east-1.amazonaws.com\",\n      \"region\": \"us-east-1\",\n      \"bucket\": \"example-whatsapp-media\",\n      \"access_key\": \"YOUR_SECRET_VALUE\",\n      \"path_style\": false,\n      \"public_url\": \"https://cdn.example.com\",\n      \"media_delivery\": \"both\",\n      \"retention_days\": 30,\n      \"disable_acl\": true\n    },\n    \"rabbitmq_config\": {\n      \"enabled\": false,\n      \"url\": \"\",\n      \"exchange\": \"\",\n      \"exchange_type\": \"\",\n      \"queue\": \"\",\n      \"queue_type\": \"\",\n      \"routing_key\": \"\",\n      \"events\": \"\",\n      \"durable\": false,\n      \"auto_delete\": false,\n      \"exclusive\": false,\n      \"no_wait\": false,\n      \"delivery_mode\": 0,\n      \"dead_letter_exchange\": \"\",\n      \"dead_letter_routing_key\": \"\",\n      \"message_ttl\": 0,\n      \"max_length\": 0,\n      \"max_length_bytes\": 0,\n      \"queue_arguments\": \"\",\n      \"exchange_arguments\": \"\"\n    },\n    \"passkeyRequired\": false,\n    \"passkeyResponseSubmitted\": false,\n    \"passkeyConfirmed\": false,\n    \"passkeyConfirmationCode\": \"\",\n    \"passkeySkipHandoffUX\": false,\n    \"passkeyError\": \"\",\n    \"timestamp\": 1757865600\n  },\n  \"success\": true\n}"
+              "body": "{\n  \"code\": 200,\n  \"data\": {\n    \"id\": \"bec45bb93cbd24cbec32941ec3c93a12\",\n    \"name\": \"Support Line\",\n    \"avatar_url\": \"https://pps.whatsapp.net/v/t61.24694-24/example_avatar.jpg\",\n    \"connected\": true,\n    \"loggedIn\": true,\n    \"hasClient\": true,\n    \"connectionHealth\": \"connected\",\n    \"lastSuccessfulConnect\": 1757862000,\n    \"autoReconnectErrors\": 0,\n    \"enableAutoReconnect\": true,\n    \"expiration\": 86400,\n    \"token\": \"YOUR_USER_TOKEN\",\n    \"jid\": \"5511999999999:12@s.whatsapp.net\",\n    \"webhook\": \"https://example.com/webhook\",\n    \"events\": \"Message,ReadReceipt\",\n    \"proxy_url\": \"\",\n    \"qrcode\": \"\",\n    \"skip_media_download\": false,\n    \"skip_groups\": false,\n    \"skip_newsletters\": false,\n    \"skip_broadcasts\": true,\n    \"skip_own_messages\": false,\n    \"echo_api_messages\": false,\n    \"skip_calls\": false,\n    \"call_reject_message\": \"Sorry, I cannot take calls at the moment.\",\n    \"call_reject_type\": \"busy\",\n    \"globalTransportSkips\": {\n      \"skipGlobalWebhook\": false,\n      \"skipGlobalRabbitMQ\": false,\n      \"skipGlobalSQS\": false,\n      \"skipGlobalRedis\": false,\n      \"skipGlobalWebSocket\": false,\n      \"skipGlobalS3\": false\n    },\n    \"isFromAPI\": false,\n    \"auto_presence_unavailable\": false,\n    \"proxy_config\": {\n      \"enabled\": false,\n      \"proxy_url\": \"\"\n    },\n    \"s3_config\": {\n      \"enabled\": true,\n      \"endpoint\": \"https://s3.us-east-1.amazonaws.com\",\n      \"region\": \"us-east-1\",\n      \"bucket\": \"example-whatsapp-media\",\n      \"access_key\": \"YOUR_SECRET_VALUE\",\n      \"path_style\": false,\n      \"public_url\": \"https://cdn.example.com\",\n      \"media_delivery\": \"both\",\n      \"retention_days\": 30,\n      \"disable_acl\": true\n    },\n    \"rabbitmq_config\": {\n      \"enabled\": false,\n      \"url\": \"\",\n      \"exchange\": \"\",\n      \"exchange_type\": \"\",\n      \"queue\": \"\",\n      \"queue_type\": \"\",\n      \"routing_key\": \"\",\n      \"events\": \"\",\n      \"durable\": false,\n      \"auto_delete\": false,\n      \"exclusive\": false,\n      \"no_wait\": false,\n      \"delivery_mode\": 0,\n      \"dead_letter_exchange\": \"\",\n      \"dead_letter_routing_key\": \"\",\n      \"message_ttl\": 0,\n      \"max_length\": 0,\n      \"max_length_bytes\": 0,\n      \"queue_arguments\": \"\",\n      \"exchange_arguments\": \"\"\n    },\n    \"passkeyRequired\": false,\n    \"passkeyResponseSubmitted\": false,\n    \"passkeyConfirmed\": false,\n    \"passkeyConfirmationCode\": \"\",\n    \"passkeySkipHandoffUX\": false,\n    \"passkeyError\": \"\",\n    \"timestamp\": 1757865600,\n    \"app_state\": {\n      \"healthy\": true,\n      \"collections\": []\n    }\n  },\n  \"success\": true\n}"
             },
             {
               "id": "6834ac4f-cc76-5e0c-a361-7f74db48086a",
@@ -17421,7 +17421,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"code\": 200,\n  \"data\": {\n    \"id\": \"5663e0c52063ec35d0ba45f7c2011c06\",\n    \"name\": \"New Instance\",\n    \"avatar_url\": \"\",\n    \"connected\": false,\n    \"loggedIn\": false,\n    \"hasClient\": false,\n    \"connectionHealth\": \"no_client\",\n    \"lastSuccessfulConnect\": 0,\n    \"autoReconnectErrors\": 0,\n    \"enableAutoReconnect\": false,\n    \"expiration\": -1757865600,\n    \"token\": \"YOUR_USER_TOKEN\",\n    \"jid\": \"\",\n    \"webhook\": \"\",\n    \"events\": \"\",\n    \"proxy_url\": \"\",\n    \"qrcode\": \"\",\n    \"skip_media_download\": false,\n    \"skip_groups\": false,\n    \"skip_newsletters\": false,\n    \"skip_broadcasts\": false,\n    \"skip_own_messages\": false,\n    \"echo_api_messages\": false,\n    \"skip_calls\": false,\n    \"call_reject_message\": \"\",\n    \"call_reject_type\": \"\",\n    \"globalTransportSkips\": {\n      \"skipGlobalWebhook\": false,\n      \"skipGlobalRabbitMQ\": false,\n      \"skipGlobalSQS\": false,\n      \"skipGlobalRedis\": false,\n      \"skipGlobalWebSocket\": false,\n      \"skipGlobalS3\": false\n    },\n    \"isFromAPI\": false,\n    \"auto_presence_unavailable\": false,\n    \"proxy_config\": {\n      \"enabled\": false,\n      \"proxy_url\": \"\"\n    },\n    \"s3_config\": {\n      \"enabled\": false\n    },\n    \"rabbitmq_config\": {\n      \"enabled\": false\n    },\n    \"passkeyRequired\": false,\n    \"passkeyResponseSubmitted\": false,\n    \"passkeyConfirmed\": false,\n    \"passkeyConfirmationCode\": \"\",\n    \"passkeySkipHandoffUX\": false,\n    \"passkeyError\": \"\",\n    \"timestamp\": 1757865600\n  },\n  \"success\": true\n}"
+              "body": "{\n  \"code\": 200,\n  \"data\": {\n    \"id\": \"5663e0c52063ec35d0ba45f7c2011c06\",\n    \"name\": \"New Instance\",\n    \"avatar_url\": \"\",\n    \"connected\": false,\n    \"loggedIn\": false,\n    \"hasClient\": false,\n    \"connectionHealth\": \"no_client\",\n    \"lastSuccessfulConnect\": 0,\n    \"autoReconnectErrors\": 0,\n    \"enableAutoReconnect\": false,\n    \"expiration\": -1757865600,\n    \"token\": \"YOUR_USER_TOKEN\",\n    \"jid\": \"\",\n    \"webhook\": \"\",\n    \"events\": \"\",\n    \"proxy_url\": \"\",\n    \"qrcode\": \"\",\n    \"skip_media_download\": false,\n    \"skip_groups\": false,\n    \"skip_newsletters\": false,\n    \"skip_broadcasts\": false,\n    \"skip_own_messages\": false,\n    \"echo_api_messages\": false,\n    \"skip_calls\": false,\n    \"call_reject_message\": \"\",\n    \"call_reject_type\": \"\",\n    \"globalTransportSkips\": {\n      \"skipGlobalWebhook\": false,\n      \"skipGlobalRabbitMQ\": false,\n      \"skipGlobalSQS\": false,\n      \"skipGlobalRedis\": false,\n      \"skipGlobalWebSocket\": false,\n      \"skipGlobalS3\": false\n    },\n    \"isFromAPI\": false,\n    \"auto_presence_unavailable\": false,\n    \"proxy_config\": {\n      \"enabled\": false,\n      \"proxy_url\": \"\"\n    },\n    \"s3_config\": {\n      \"enabled\": false\n    },\n    \"rabbitmq_config\": {\n      \"enabled\": false\n    },\n    \"passkeyRequired\": false,\n    \"passkeyResponseSubmitted\": false,\n    \"passkeyConfirmed\": false,\n    \"passkeyConfirmationCode\": \"\",\n    \"passkeySkipHandoffUX\": false,\n    \"passkeyError\": \"\",\n    \"timestamp\": 1757865600,\n    \"app_state\": {\n      \"healthy\": true,\n      \"collections\": []\n    }\n  },\n  \"success\": true\n}"
             },
             {
               "id": "a67804e4-781b-5eec-81a0-00424f87e2ae",
@@ -20647,7 +20647,7 @@
                 "status"
               ]
             },
-            "description": "Returns the connection and pairing snapshot the widget needs to drive its UI, with every credential of the instance removed.\n\n**Rules:**\n- Requires the ephemeral `ct_...` token (header `token` or query `token`); the real instance token is rejected here with `401`.\n- Same snapshot as `GET /session/status` except that `token`, `webhook`, `events`, `proxy_url`, `proxy_config`, `s3_config` and `rabbitmq_config` are removed.\n- Use `connected`, `loggedIn`, `connectionHealth`, `qrcode` and the `passkey*` fields to decide which pairing step to show.\n"
+            "description": "Returns the connection and pairing snapshot the widget needs to drive its UI, with every credential of the instance removed.\n\n**Rules:**\n- Requires the ephemeral `ct_...` token (header `token` or query `token`); the real instance token is rejected here with `401`.\n- Same snapshot as `GET /session/status` except that `token`, `webhook`, `events`, `proxy_url`, `proxy_config`, `s3_config`, `rabbitmq_config` and `app_state` are removed.\n- Use `connected`, `loggedIn`, `connectionHealth`, `qrcode` and the `passkey*` fields to decide which pairing step to show.\n"
           },
           "response": [
             {
@@ -37555,6 +37555,46 @@
               "body": "{\n  \"code\": 401,\n  \"error\": \"unauthorized\",\n  \"success\": false\n}"
             },
             {
+              "id": "5cf796d8-a970-5ca1-aae0-5970c6cdd890",
+              "name": "409 Collection out of sync with WhatsApp",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/archive",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "archive"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"app state collection regular_low is out of sync with WhatsApp and is being recovered; nothing was sent, retry later\",\n  \"reason\": \"app_state_broken\",\n  \"collection\": \"regular_low\",\n  \"retryable\": true,\n  \"retry_after_seconds\": 42,\n  \"success\": false\n}"
+            },
+            {
               "id": "52b3cbad-4f1e-5e77-89de-3f4d29c45c81",
               "name": "500 No WhatsApp session for this user",
               "originalRequest": {
@@ -38424,6 +38464,46 @@
                 }
               ],
               "body": "{\n  \"code\": 401,\n  \"error\": \"unauthorized\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "120d1d2c-773f-5894-b1b4-fda5c93588d8",
+              "name": "409 Collection out of sync with WhatsApp",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/delete-chat",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "delete-chat"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"app state collection regular_high is out of sync with WhatsApp and is being recovered; nothing was sent, retry later\",\n  \"reason\": \"app_state_broken\",\n  \"collection\": \"regular_high\",\n  \"retryable\": true,\n  \"retry_after_seconds\": 42,\n  \"success\": false\n}"
             },
             {
               "id": "cdf6c552-8ffb-5b7c-87a1-84228de27141",
@@ -40941,8 +41021,8 @@
               "body": "{\n  \"code\": 401,\n  \"error\": \"unauthorized\",\n  \"success\": false\n}"
             },
             {
-              "id": "0052ee81-9d52-521b-afa0-80b31095226c",
-              "name": "409 Conflict: the gateway does not know the current Favorites list. Send the complete list with `PUT /chat/favorites`, or retry with `force: true` and `favorite: true`.",
+              "id": "d58268b4-7810-519a-995a-a6f1168a0319",
+              "name": "409 Current Favorites list unknown to the gateway",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -40979,6 +41059,46 @@
                 }
               ],
               "body": "{\n  \"code\": 409,\n  \"error\": \"current favorites list is unknown to this gateway; send the complete list with PUT /chat/favorites, or force=true with favorite=true to replace it with only this chat\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "72dd42b6-b80e-5c3d-bc2c-47129d1d7fa1",
+              "name": "409 Collection out of sync with WhatsApp",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/favorite",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "favorite"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"app state collection regular_high is out of sync with WhatsApp and is being recovered; nothing was sent, retry later\",\n  \"reason\": \"app_state_broken\",\n  \"collection\": \"regular_high\",\n  \"retryable\": true,\n  \"retry_after_seconds\": 42,\n  \"success\": false\n}"
             },
             {
               "id": "7eeb8e68-7a20-59a8-ab5b-5f56fdeb8184",
@@ -41730,6 +41850,46 @@
                 }
               ],
               "body": "{\n  \"code\": 401,\n  \"error\": \"unauthorized\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "85e9098e-7de3-5e77-bbe7-6b143d0c9583",
+              "name": "409 Collection out of sync with WhatsApp",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/favorites",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "favorites"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"app state collection regular_high is out of sync with WhatsApp and is being recovered; nothing was sent, retry later\",\n  \"reason\": \"app_state_broken\",\n  \"collection\": \"regular_high\",\n  \"retryable\": true,\n  \"retry_after_seconds\": 42,\n  \"success\": false\n}"
             },
             {
               "id": "e9c96007-a671-5ea4-b761-895bd56168b5",
@@ -42652,6 +42812,46 @@
               "body": "{\n  \"code\": 401,\n  \"error\": \"unauthorized\",\n  \"success\": false\n}"
             },
             {
+              "id": "e8c9782e-7501-59cb-b881-356a3d52070e",
+              "name": "409 Collection out of sync with WhatsApp",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/mute",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "mute"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"app state collection regular_high is out of sync with WhatsApp and is being recovered; nothing was sent, retry later\",\n  \"reason\": \"app_state_broken\",\n  \"collection\": \"regular_high\",\n  \"retryable\": true,\n  \"retry_after_seconds\": 42,\n  \"success\": false\n}"
+            },
+            {
               "id": "4dafe784-f581-58e7-a398-522bb26b36d3",
               "name": "500 No WhatsApp session for this user",
               "originalRequest": {
@@ -43110,6 +43310,46 @@
                 }
               ],
               "body": "{\n  \"code\": 401,\n  \"error\": \"unauthorized\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "349bceee-4f64-5e3a-80cf-d82aff1ae2ce",
+              "name": "409 Collection out of sync with WhatsApp",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/pin",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "pin"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"app state collection regular_low is out of sync with WhatsApp and is being recovered; nothing was sent, retry later\",\n  \"reason\": \"app_state_broken\",\n  \"collection\": \"regular_low\",\n  \"retryable\": true,\n  \"retry_after_seconds\": 42,\n  \"success\": false\n}"
             },
             {
               "id": "781d2d34-3615-532d-8369-99864f09a6dd",
@@ -45546,6 +45786,46 @@
                 }
               ],
               "body": "{\n  \"code\": 401,\n  \"error\": \"unauthorized\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "651dbb74-1430-5e35-992e-a835d1dd4972",
+              "name": "409 Collection out of sync with WhatsApp",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/read",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "read"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"app state collection regular_low is out of sync with WhatsApp and is being recovered; nothing was sent, retry later\",\n  \"reason\": \"app_state_broken\",\n  \"collection\": \"regular_low\",\n  \"retryable\": true,\n  \"retry_after_seconds\": 42,\n  \"success\": false\n}"
             },
             {
               "id": "88127748-a093-564e-bde9-9815ded0c22a",
@@ -48226,6 +48506,46 @@
               "body": "{\n  \"code\": 401,\n  \"error\": \"unauthorized\",\n  \"success\": false\n}"
             },
             {
+              "id": "a88d1efa-89fc-5c19-a6ad-68adfb0408ec",
+              "name": "409 Collection out of sync with WhatsApp",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/star",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "star"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"app state collection regular_high is out of sync with WhatsApp and is being recovered; nothing was sent, retry later\",\n  \"reason\": \"app_state_broken\",\n  \"collection\": \"regular_high\",\n  \"retryable\": true,\n  \"retry_after_seconds\": 42,\n  \"success\": false\n}"
+            },
+            {
               "id": "3c81a467-471e-5e7b-94e7-3f55b16cba90",
               "name": "500 No WhatsApp session for this user",
               "originalRequest": {
@@ -49160,6 +49480,47 @@
                 }
               ],
               "body": "{\n  \"code\": 500,\n  \"error\": \"Error sending message: server returned error 479\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "fe06a91f-a89f-51cb-a9a4-ba051ebfea36",
+              "name": "502 Group participants could not be loaded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/audio",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "audio"
+                  ]
+                }
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 502,\n  \"error\": \"mention_all: could not load the group participants; the message was not sent: websocket not connected\",\n  \"reason\": \"mention_all_lookup_failed\",\n  \"dispatched\": false,\n  \"success\": false\n}"
             }
           ]
         },
@@ -50881,6 +51242,13 @@
                 "description": "User token of the WhatsApp instance."
               },
               {
+                "key": "Idempotency-Key",
+                "value": "order-8842-carousel",
+                "type": "text",
+                "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                "disabled": true
+              },
+              {
                 "key": "Content-Type",
                 "value": "application/json",
                 "type": "text"
@@ -50897,7 +51265,7 @@
                 "carousel"
               ]
             },
-            "description": "Send a carousel message containing multiple scrollable cards. Each card can include media (image, video, document),\ntext content, and interactive buttons. Perfect for product showcases, service catalogs, and multi-option presentations.\n\n**Carousel Structure:**\n- **Phone**: Recipient phone number or group JID (required)\n- **Message**: Introductory message text before carousel (required)\n- **Carousel**: Array of card objects (required, at least 1 card)\n\n**Card Structure:**\nEach card can contain:\n- **Text**: Card body text (required)\n- **MediaUrl**: URL or base64 data URL for media (optional)\n- **MediaType**: Type of media - image, video, or document (required if MediaUrl provided)\n- **Filename**: Document filename (optional, for documents)\n- **Caption**: Media caption text (optional)\n- **Buttons**: Array of button objects (required)\n\n**Button Types:**\n- 🔘 **reply** - Quick reply button (id + label)\n- 🔗 **url** - Opens web link (url + label)\n- 📋 **copy** - Copies code to clipboard (id as code + label)\n- 📞 **call** - Initiates phone call (id as phone + label)\n\n**Button Structure:**\n- **Id**: Button identifier (for reply/copy) or phone number (for call)\n- **Label**: Button display text\n- **Url**: Destination URL (for url type buttons)\n- **Type**: Button type (reply, url, copy, call)\n\n**Media Support:**\n- **Images**: JPEG, PNG, WebP (recommended max 5MB)\n- **Videos**: MP4, 3GP (recommended max 16MB, max 90 seconds)\n- **Documents**: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT\n\n**Common Use Cases:**\n- 🛍️ Product catalogs with images and buy buttons\n- 🏨 Hotel room options with photos and booking links\n- 🍕 Restaurant menu with dishes and order buttons\n- 🎓 Course offerings with descriptions and enrollment\n- 🏢 Service packages with pricing and contact options\n- 📱 Feature comparisons with specifications\n\n**Best Practices:**\n- Use 2-10 cards per carousel (optimal user experience)\n- Keep card text concise (50-100 characters recommended)\n- Use high-quality images (at least 800x600px)\n- Limit to 1-3 buttons per card\n- Maintain consistent card structure throughout carousel\n\n**Advanced Features:**\n- Context info for replying to messages\n- Mention support for tagging users\n- Forward info for message forwarding\n- Presence and duration control\n- Number validation before sending\n",
+            "description": "Send a carousel message containing multiple scrollable cards. Each card can include media (image, video, document),\ntext content, and interactive buttons. Perfect for product showcases, service catalogs, and multi-option presentations.\n\n**Carousel Structure:**\n- **Phone**: Recipient phone number or group JID (required)\n- **Message**: Introductory message text before carousel (required)\n- **Carousel**: Array of card objects (required, at least 1 card)\n\n**Card Structure:**\nEach card can contain:\n- **Text**: Card body text (required)\n- **MediaUrl**: URL or base64 data URL for media (optional)\n- **MediaType**: Type of media - image, video, or document (required if MediaUrl provided)\n- **Filename**: Document filename (optional, for documents)\n- **Caption**: Media caption text (optional)\n- **Buttons**: Array of button objects (required)\n\n**Button Types:**\n- 🔘 **reply** - Quick reply button (id + label)\n- 🔗 **url** - Opens web link (url + label)\n- 📋 **copy** - Copies code to clipboard (id as code + label)\n- 📞 **call** - Initiates phone call (id as phone + label)\n\n**Button Structure:**\n- **Id**: Button identifier (for reply/copy) or phone number (for call)\n- **Label**: Button display text\n- **Url**: Destination URL (for url type buttons)\n- **Type**: Button type (reply, url, copy, call)\n\n**Media Support:**\n- **Images**: JPEG, PNG, WebP (recommended max 5MB)\n- **Videos**: MP4, 3GP (recommended max 16MB, max 90 seconds)\n- **Documents**: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT\n\n**Common Use Cases:**\n- 🛍️ Product catalogs with images and buy buttons\n- 🏨 Hotel room options with photos and booking links\n- 🍕 Restaurant menu with dishes and order buttons\n- 🎓 Course offerings with descriptions and enrollment\n- 🏢 Service packages with pricing and contact options\n- 📱 Feature comparisons with specifications\n\n**Best Practices:**\n- Use 2-10 cards per carousel (optimal user experience)\n- Keep card text concise (50-100 characters recommended)\n- Use high-quality images (at least 800x600px)\n- Limit to 1-3 buttons per card\n- Maintain consistent card structure throughout carousel\n\n**Card media:**\n- The media of the cards is downloaded and uploaded in parallel (up to 4 cards at a time); the cards keep the order of the request\n- The whole media step is tied to the request and to a deadline (45 seconds by default, `GLOBAL_CAROUSEL_MEDIA_TIMEOUT_SECONDS`, 5 to 110). If the caller disconnects or the deadline passes, the work stops and nothing is sent\n- The first card that fails cancels the others. A download or decoding failure answers 400 `error processing media:`. An upload interrupted because the media deadline passed or the caller went away answers the same 400 `error processing media:`. Any other upload failure answers 500 `failed to upload file:`. In every case nothing was sent\n\n**Idempotency:**\n- Send your own key in the `Idempotency-Key` header or in the `idempotency_key` field (1 to 255 visible ASCII characters, no spaces) and reuse it on every retry of the same carousel. `Id` keeps its meaning and is not the idempotency key\n- A retry with the key of a carousel already sent returns 200 with the original `Id` and the response header `Idempotent-Replayed: true`; nothing is sent again\n- 409 `carousel_dispatch_unknown` means an earlier attempt with this key may have left and is never repeated; 409 `carousel_idempotency_key_conflict` means the key was used with another recipient, text, card or quote\n- A failure that provably happened before dispatch releases the key, so the same key can be retried. Keys are remembered for 30 days\n- Without a key the endpoint behaves as before\n\n**Other options:**\n- Presence and duration control\n- Number validation before sending\n- `context_info`/`ContextInfo` is only validated (a `stanzaID` needs its `participant`): replies, mentions and forwarding are not applied to carousels, because the WhatsApp app does not offer them on this message type\n",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"Phone\": \"5511999999999\",\n  \"Message\": \"Check out our featured products! 🛍️\",\n  \"Carousel\": [\n    {\n      \"Text\": \"Premium Wireless Headphones 🎧\\n\\n• Noise cancellation\\n• 30h battery\\n• Premium sound\\n\\n$299.99\",\n      \"MediaUrl\": \"https://picsum.photos/600/400.jpg\",\n      \"MediaType\": \"image\",\n      \"Caption\": \"Best Seller!\",\n      \"Buttons\": [\n        {\n          \"Id\": \"buy_headphones\",\n          \"Label\": \"🛒 Buy Now\",\n          \"Url\": \"https://store.example.com/headphones\",\n          \"Type\": \"url\"\n        },\n        {\n          \"Id\": \"headphones_details\",\n          \"Label\": \"ℹ️ Details\",\n          \"Type\": \"reply\"\n        }\n      ]\n    },\n    {\n      \"Text\": \"Smart Watch Pro ⌚\\n\\n• Fitness tracking\\n• Heart rate monitor\\n• Water resistant\\n\\n$199.99\",\n      \"MediaUrl\": \"https://picsum.photos/600/400.jpg\",\n      \"MediaType\": \"image\",\n      \"Caption\": \"New Arrival!\",\n      \"Buttons\": [\n        {\n          \"Id\": \"buy_watch\",\n          \"Label\": \"🛒 Buy Now\",\n          \"Url\": \"https://store.example.com/watch\",\n          \"Type\": \"url\"\n        },\n        {\n          \"Id\": \"watch_details\",\n          \"Label\": \"ℹ️ Details\",\n          \"Type\": \"reply\"\n        }\n      ]\n    },\n    {\n      \"Text\": \"Bluetooth Speaker 🔊\\n\\n• 360° sound\\n• 12h battery\\n• Portable design\\n\\n$79.99\",\n      \"MediaUrl\": \"https://picsum.photos/600/400.jpg\",\n      \"MediaType\": \"image\",\n      \"Caption\": \"Hot Deal!\",\n      \"Buttons\": [\n        {\n          \"Id\": \"buy_speaker\",\n          \"Label\": \"🛒 Buy Now\",\n          \"Url\": \"https://store.example.com/speaker\",\n          \"Type\": \"url\"\n        },\n        {\n          \"Id\": \"speaker_details\",\n          \"Label\": \"ℹ️ Details\",\n          \"Type\": \"reply\"\n        }\n      ]\n    }\n  ]\n}",
@@ -50920,6 +51288,13 @@
                     "value": "{{api_token}}",
                     "type": "text",
                     "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
                   },
                   {
                     "key": "Content-Type",
@@ -50972,6 +51347,13 @@
                     "description": "User token of the WhatsApp instance."
                   },
                   {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
                     "key": "Content-Type",
                     "value": "application/json",
                     "type": "text"
@@ -51001,6 +51383,102 @@
               "body": "{\n  \"code\": 200,\n  \"data\": {\n    \"Details\": \"Sent\",\n    \"Id\": \"3EB0C767D26A1D6B8A9F\",\n    \"Timestamp\": \"2022-04-20T12:49:08-03:00\"\n  },\n  \"success\": true\n}"
             },
             {
+              "id": "6ff98b47-6985-5a66-ac0e-21fb04ccec3e",
+              "name": "400 Invalid idempotency key",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/carousel",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "carousel"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 400,\n  \"error\": \"idempotency key must be 1 to 255 visible ASCII characters, without spaces\",\n  \"reason\": \"carousel_invalid_idempotency_key\",\n  \"dispatched\": false,\n  \"success\": false\n}"
+            },
+            {
+              "id": "85d51fcb-7e94-5095-9af8-d79981b9eb32",
+              "name": "400 Header and field carry different keys",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/carousel",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "carousel"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 400,\n  \"error\": \"the Idempotency-Key header and the idempotency_key field carry different keys\",\n  \"reason\": \"carousel_invalid_idempotency_key\",\n  \"dispatched\": false,\n  \"success\": false\n}"
+            },
+            {
               "id": "51b3cc65-a16c-57ab-8d64-c9d5da78058a",
               "name": "400 could not read request body",
               "originalRequest": {
@@ -51011,6 +51489,13 @@
                     "value": "{{api_token}}",
                     "type": "text",
                     "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
                   },
                   {
                     "key": "Content-Type",
@@ -51054,6 +51539,13 @@
                     "description": "User token of the WhatsApp instance."
                   },
                   {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
                     "key": "Content-Type",
                     "value": "application/json",
                     "type": "text"
@@ -51093,6 +51585,13 @@
                     "value": "{{api_token}}",
                     "type": "text",
                     "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
                   },
                   {
                     "key": "Content-Type",
@@ -51136,6 +51635,13 @@
                     "description": "User token of the WhatsApp instance."
                   },
                   {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
                     "key": "Content-Type",
                     "value": "application/json",
                     "type": "text"
@@ -51175,6 +51681,13 @@
                     "value": "{{api_token}}",
                     "type": "text",
                     "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
                   },
                   {
                     "key": "Content-Type",
@@ -51218,6 +51731,13 @@
                     "description": "User token of the WhatsApp instance."
                   },
                   {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
                     "key": "Content-Type",
                     "value": "application/json",
                     "type": "text"
@@ -51257,6 +51777,13 @@
                     "value": "{{api_token}}",
                     "type": "text",
                     "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
                   },
                   {
                     "key": "Content-Type",
@@ -51300,6 +51827,13 @@
                     "description": "User token of the WhatsApp instance."
                   },
                   {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
                     "key": "Content-Type",
                     "value": "application/json",
                     "type": "text"
@@ -51341,6 +51875,13 @@
                     "description": "User token of the WhatsApp instance."
                   },
                   {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
                     "key": "Content-Type",
                     "value": "application/json",
                     "type": "text"
@@ -51370,6 +51911,54 @@
               "body": "{\n  \"code\": 400,\n  \"error\": \"error processing media: HTTP error 404 when downloading from URL\",\n  \"success\": false\n}"
             },
             {
+              "id": "fd499253-46e9-5e0c-9e8c-59a9ceae56f5",
+              "name": "400 Media deadline passed during a card upload",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/carousel",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "carousel"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 400,\n  \"error\": \"error processing media: failed to execute request: context deadline exceeded\",\n  \"success\": false\n}"
+            },
+            {
               "id": "0dcd1b1f-cb94-5464-a8cd-dfe1a2f7403a",
               "name": "400 Unknown card media type",
               "originalRequest": {
@@ -51380,6 +51969,13 @@
                     "value": "{{api_token}}",
                     "type": "text",
                     "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
                   },
                   {
                     "key": "Content-Type",
@@ -51423,6 +52019,13 @@
                     "description": "User token of the WhatsApp instance."
                   },
                   {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
                     "key": "Content-Type",
                     "value": "application/json",
                     "type": "text"
@@ -51464,6 +52067,13 @@
                     "description": "User token of the WhatsApp instance."
                   },
                   {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
                     "key": "Content-Type",
                     "value": "application/json",
                     "type": "text"
@@ -51493,6 +52103,150 @@
               "body": "{\n  \"code\": 403,\n  \"error\": \"este recurso requer licença Enterprise; entre em contato com o suporte para adquirir acesso\",\n  \"success\": false\n}"
             },
             {
+              "id": "0a3c6750-a068-5053-b498-4c91fe3d4ebf",
+              "name": "408 The request ended (the caller disconnected or timed out) before the carousel was dispatched. Nothing was sent.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/carousel",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "carousel"
+                  ]
+                }
+              },
+              "status": "The request ended (the caller disconnected or timed out) before the carousel was dispatched. Nothing was sent.",
+              "code": 408,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 408,\n  \"error\": \"request ended before dispatch; the carousel was not sent\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "17e61302-69a3-5a5d-b40c-1b35f05f3ca1",
+              "name": "409 carousel_dispatch_unknown",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/carousel",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "carousel"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"a carousel with this idempotency key may already have been sent; it was not sent again\",\n  \"reason\": \"carousel_dispatch_unknown\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "12c7e102-93e3-54ef-8363-172a1f02aba1",
+              "name": "409 carousel_idempotency_key_conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/carousel",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "carousel"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"this idempotency key was already used with a different carousel; nothing was sent\",\n  \"reason\": \"carousel_idempotency_key_conflict\",\n  \"dispatched\": false,\n  \"success\": false\n}"
+            },
+            {
               "id": "711121b5-f758-566a-b511-2f1750ea201b",
               "name": "500 no session",
               "originalRequest": {
@@ -51503,6 +52257,13 @@
                     "value": "{{api_token}}",
                     "type": "text",
                     "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
                   },
                   {
                     "key": "Content-Type",
@@ -51546,6 +52307,13 @@
                     "description": "User token of the WhatsApp instance."
                   },
                   {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
                     "key": "Content-Type",
                     "value": "application/json",
                     "type": "text"
@@ -51587,6 +52355,13 @@
                     "description": "User token of the WhatsApp instance."
                   },
                   {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
                     "key": "Content-Type",
                     "value": "application/json",
                     "type": "text"
@@ -51614,6 +52389,54 @@
                 }
               ],
               "body": "{\n  \"code\": 500,\n  \"error\": \"Error sending carousel message: server returned error 479\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "69e98dc6-62f1-5274-b610-5b579478aa72",
+              "name": "503 carousel_idempotency_unavailable",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "order-8842-carousel",
+                    "type": "text",
+                    "description": "Optional idempotency key (1 to 255 visible ASCII characters, no spaces). Reuse the same key on every retry of the same carousel. The `idempotency_key` body field is equivalent; when both are sent they must be equal.",
+                    "disabled": true
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/carousel",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "carousel"
+                  ]
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 503,\n  \"error\": \"the idempotency ledger is unavailable; the carousel was not sent\",\n  \"reason\": \"carousel_idempotency_unavailable\",\n  \"dispatched\": false,\n  \"success\": false\n}"
             }
           ]
         },
@@ -51646,7 +52469,7 @@
                 "contact"
               ]
             },
-            "description": "Sends a contact card to a contact or group. The recipient sees `Name` and can open or save the card.\n\n**Accepted keys:** `Phone`, `Name`, `Vcard`, `Id` (matched case-insensitively), `presence`/`Presence`, `duration`/`Duration`, `number_check`/`NumberCheck`, `ContextInfo` (case-insensitive), plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone`, `Name` and `Vcard` are required (400 `missing Name in Payload` / `missing Vcard in Payload`).\n- `Name` becomes the card display name. `Vcard` is sent **verbatim** (not validated); use vCard 3.0 with `\\n` line breaks. Add `waid=<number>` to the `TEL` line so WhatsApp links the card to the account (Message/Add buttons).\n- `Id` sets a custom message ID; otherwise one is generated.\n- `presence` (ms) shows a typing indicator and delays the HTTP response.\n- `duration` is accepted but **not applied** on this endpoint.\n- `number_check: true` verifies the number first (400 `phone number is not registered on WhatsApp`).\n- Replies need `ContextInfo.stanzaID` + `ContextInfo.participant` together (400 `missing Participant in ContextInfo`). Mentions via `mention_info`; forwarding via `forward_info.is_forwarded`.\n",
+            "description": "Sends a contact card to a contact or group. The recipient sees `Name` and can open or save the card.\n\n**Accepted keys:** `Phone`, `Name`, `Vcard`, `Id` (matched case-insensitively), `presence`/`Presence`, `duration`/`Duration`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone`, `Name` and `Vcard` are required (400 `missing Name in Payload` / `missing Vcard in Payload`).\n- `Name` becomes the card display name. `Vcard` is sent **verbatim** (not validated); use vCard 3.0 with `\\n` line breaks. Add `waid=<number>` to the `TEL` line so WhatsApp links the card to the account (Message/Add buttons).\n- `Id` sets a custom message ID; otherwise one is generated.\n- `presence` (ms) shows a typing indicator and delays the HTTP response.\n- `duration` is accepted but **not applied** on this endpoint.\n- `number_check: true` verifies the number first (400 `phone number is not registered on WhatsApp`).\n- Replies need `stanzaID` + `participant` together, under `context_info` or `ContextInfo` (400 `missing Participant in ContextInfo`). Mentions via `context_info.mentionedJID` or `mention_info`; forwarding via `forward_info.is_forwarded`.\n- When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.\n- Mentions are sent once each: the explicit ones first, in the order given, then the group participants when everyone is mentioned. Mentioning everyone (`mention_info.mention_all` or `@all` in `mention_info.mentions`) loads the group participants first; if that fails nothing is sent (502). `context_info.mention_all` is not read on this endpoint.\n",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"Phone\": \"5511999999999\",\n  \"Name\": \"Maria Souza\",\n  \"Vcard\": \"BEGIN:VCARD\\nVERSION:3.0\\nN:Souza;Maria;;;\\nFN:Maria Souza\\nORG:Example Ltda\\nTEL;type=CELL;waid=5511988888888:+55 11 98888-8888\\nEMAIL;type=INTERNET:maria@example.com\\nEND:VCARD\"\n}",
@@ -52240,6 +53063,47 @@
                 }
               ],
               "body": "{\n  \"code\": 500,\n  \"error\": \"error sending message: server returned error 479\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "f6fcd7b4-ebeb-5133-bc0d-16a0883e87e0",
+              "name": "502 Group participants could not be loaded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/contact",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "contact"
+                  ]
+                }
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 502,\n  \"error\": \"mention_all: could not load the group participants; the message was not sent: websocket not connected\",\n  \"reason\": \"mention_all_lookup_failed\",\n  \"dispatched\": false,\n  \"success\": false\n}"
             }
           ]
         },
@@ -53194,7 +54058,7 @@
                 "document"
               ]
             },
-            "description": "Sends a document (any file type) to a contact, group or channel.\n\n**Media input (`Document`):** a base64 data URL (`data:application/pdf;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout). No type restriction; the type comes from the data URL header or is detected from the downloaded content. PDFs get page count and a first-page thumbnail when they can be rendered.\n\n**Accepted keys:** `Phone`, `Document`, `FileName`, `Id`, `MimeType` and `Caption` (matched case-insensitively, so `phone`/`document`/`filename` also work — but not `file_name`), `presence`/`Presence`, `duration`/`Duration`, `number_check`/`NumberCheck`, `ContextInfo` (case-insensitive; `context_info` is not read here), plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone`, `Document` and `FileName` are required (`FileName` is what the recipient sees, include the extension).\n- `MimeType` overrides the detected type in the message.\n- `presence` (ms) shows a typing indicator and delays the HTTP response; `duration` is snapped to 86400, 604800 or 7776000; `number_check: true` verifies the number first.\n- Replies need `ContextInfo.stanzaID` + `ContextInfo.participant` together; `ContextInfo` is only applied when it has `stanzaID` (use `mention_info`/`forward_info` for mentions or forwarding without a reply).\n",
+            "description": "Sends a document (any file type) to a contact, group or channel.\n\n**Media input (`Document`):** a base64 data URL (`data:application/pdf;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout). No type restriction; the type comes from the data URL header or is detected from the downloaded content. PDFs get page count and a first-page thumbnail when they can be rendered.\n\n**Accepted keys:** `Phone`, `Document`, `FileName`, `Id`, `MimeType` and `Caption` (matched case-insensitively, so `phone`/`document`/`filename` also work — but not `file_name`), `presence`/`Presence`, `duration`/`Duration`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone`, `Document` and `FileName` are required (`FileName` is what the recipient sees, include the extension).\n- `MimeType` overrides the detected type in the message.\n- `presence` (ms) shows a typing indicator and delays the HTTP response; `duration` is snapped to 86400, 604800 or 7776000; `number_check: true` verifies the number first.\n- Replies need `stanzaID` + `participant` together, under `context_info` or `ContextInfo`. Mentions without a reply go in `context_info.mentionedJID` or in `mention_info`; forwarding in `forward_info`.\n- When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.\n- Mentions are sent once each, in this order: `mentionedJID`, then the explicit entries of `mention_info`, then the group participants when everyone is mentioned. Mentioning everyone (`context_info.mention_all`, `mention_info.mention_all` or `@all` in `mention_info.mentions`) loads the group participants before the document is downloaded or uploaded; if that fails nothing is sent (502).\n",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"Phone\": \"5511999999999\",\n  \"Document\": \"https://example.com/files/invoice-2026-09.pdf\",\n  \"FileName\": \"invoice-2026-09.pdf\",\n  \"Caption\": \"Invoice for September\"\n}",
@@ -54052,6 +54916,47 @@
                 }
               ],
               "body": "{\n  \"code\": 500,\n  \"error\": \"Error sending message: server returned error 479\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "32c4d16b-919f-5f6f-9fb9-c0e686adf8fb",
+              "name": "502 Group participants could not be loaded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/document",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "document"
+                  ]
+                }
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 502,\n  \"error\": \"mention_all: could not load the group participants; the message was not sent: websocket not connected\",\n  \"reason\": \"mention_all_lookup_failed\",\n  \"dispatched\": false,\n  \"success\": false\n}"
             }
           ]
         },
@@ -54084,7 +54989,7 @@
                 "edit"
               ]
             },
-            "description": "Edits a message previously sent by this session, within 15 minutes of sending.\n\n**Features:**\n- Edits the **text** of a text message or the **caption** of an image, video or document\n- The target type is detected automatically from the message `Id`; `Body` carries the new text or caption\n- Captions can be edited on media sent through this API and on media sent from the operator's phone\n\n**Rules:**\n- `Phone`, the message ID (`Id`, or the `MessageID`/`message_id` alias, which takes precedence) and `Body` are required\n- When the ID is unknown to this instance the edit is sent as a text edit\n",
+            "description": "Edits a message previously sent by this session, within 15 minutes of sending.\n\n**Features:**\n- Edits the **text** of a text message or the **caption** of an image, video or document\n- The target type is detected automatically from the message `Id`; `Body` carries the new text or caption\n- Captions can be edited on media sent through this API and on media sent from the operator's phone\n\n**Rules:**\n- `Phone`, the message ID (`Id`, or the `MessageID`/`message_id` alias, which takes precedence) and `Body` are required\n- When the ID is unknown to this instance the edit is sent as a text edit\n- `context_info`/`ContextInfo` carry a reply (`stanzaID` + `participant` together) and `mentionedJID`; mentions also go in `mention_info`. When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.\n- Mentions are sent once each: the explicit ones first, in the order given, then the group participants when everyone is mentioned. Mentioning everyone (`mention_info.mention_all` or `@all` in `mention_info.mentions`) loads the group participants first; if that fails nothing is sent (502). `context_info.mention_all` is not read on this endpoint\n",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"Phone\": \"5511999999999\",\n  \"Id\": \"3EB0C767D26A1D6B8A9F\",\n  \"Body\": \"Meeting moved to 3 PM\"\n}",
@@ -54728,6 +55633,47 @@
                 }
               ],
               "body": "{\n  \"code\": 500,\n  \"error\": \"error sending edit message: server returned error 479\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "2197c8c7-f3a3-5221-8977-91ad80a18592",
+              "name": "502 Group participants could not be loaded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/edit",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "edit"
+                  ]
+                }
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 502,\n  \"error\": \"mention_all: could not load the group participants; the message was not sent: websocket not connected\",\n  \"reason\": \"mention_all_lookup_failed\",\n  \"dispatched\": false,\n  \"success\": false\n}"
             }
           ]
         },
@@ -58029,7 +58975,7 @@
                 "image"
               ]
             },
-            "description": "Sends an image to a contact, group or channel.\n\n**Media input (`Image`):** a base64 data URL (`data:image/png;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout, must answer 200). For data URLs the type comes from the data URL header; for URLs it is detected from the content. The detected type must be `image/jpeg`, `image/png`, `image/gif` or `image/webp` (400 `invalid image format. Supported: JPEG, PNG, GIF, WebP`). The bytes must be a decodable image because a 72 px thumbnail is generated (500 otherwise). The handler enforces no size limit; WhatsApp's media limits apply.\n\n**Accepted keys** (either spelling): `phone`/`Phone`, `image`/`Image`, `caption`/`Caption`, `id`/`Id`, `mime_type`/`MimeType`, `presence`/`Presence`, `view_once`/`ViewOnce`, `duration`/`Duration`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone` and `Image` are required.\n- `MimeType` only overrides the `mimetype` written in the message; it does not bypass the format check.\n- `presence` (ms) shows a typing indicator and **delays the HTTP response** by that time.\n- `duration` (seconds) is snapped to the nearest of 86400, 604800 or 7776000.\n- `number_check: true` verifies the number first (400 `phone number is not registered on WhatsApp`).\n- Replies: `ContextInfo.stanzaID` and `ContextInfo.participant` must be sent together (400 `missing Participant in ContextInfo`); add `quotedMessage` for a full preview. With the PascalCase `ContextInfo` key the object is only applied when it has `stanzaID` — to mention or forward without replying use `mention_info` (`mentioned_jid`, `mention_all`) or `forward_info.is_forwarded`.\n- Invalid media input returns 400 (`invalid media input: must be either base64 data URL or HTTP(S) URL`, `could not decode base64 data: ...`, `HTTP error 404 when downloading from URL`).\n",
+            "description": "Sends an image to a contact, group or channel.\n\n**Media input (`Image`):** a base64 data URL (`data:image/png;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout, must answer 200). For data URLs the type comes from the data URL header; for URLs it is detected from the content. The detected type must be `image/jpeg`, `image/png`, `image/gif` or `image/webp` (400 `invalid image format. Supported: JPEG, PNG, GIF, WebP`). The bytes must be a decodable image because a 72 px thumbnail is generated (500 otherwise). The handler enforces no size limit; WhatsApp's media limits apply.\n\n**Accepted keys** (either spelling): `phone`/`Phone`, `image`/`Image`, `caption`/`Caption`, `id`/`Id`, `mime_type`/`MimeType`, `presence`/`Presence`, `view_once`/`ViewOnce`, `duration`/`Duration`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone` and `Image` are required.\n- `MimeType` only overrides the `mimetype` written in the message; it does not bypass the format check.\n- `presence` (ms) shows a typing indicator and **delays the HTTP response** by that time.\n- `duration` (seconds) is snapped to the nearest of 86400, 604800 or 7776000.\n- `number_check: true` verifies the number first (400 `phone number is not registered on WhatsApp`).\n- Replies: `stanzaID` and `participant` must be sent together, under `context_info` or `ContextInfo` (400 `missing Participant in ContextInfo`); add `quotedMessage` for a full preview. Mentions without a reply go in `mentionedJID` (either key) or in `mention_info` (`mentioned_jid`, `mention_all`); forwarding in `forward_info.is_forwarded`. When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.\n- Invalid media input returns 400 (`invalid media input: must be either base64 data URL or HTTP(S) URL`, `could not decode base64 data: ...`, `HTTP error 404 when downloading from URL`).\n",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"Phone\": \"5511999999999\",\n  \"Image\": \"https://example.com/media/product.jpg\",\n  \"Caption\": \"Your order is ready for pickup\",\n  \"Id\": \"3EB0C767D26A1D6B8A9F\"\n}",
@@ -59051,6 +59997,47 @@
                 }
               ],
               "body": "{\n  \"code\": 500,\n  \"error\": \"Error sending message: server returned error 479\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "7636efb5-68c2-5d9b-88cf-d88ca40ad589",
+              "name": "502 Group participants could not be loaded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/image",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "image"
+                  ]
+                }
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 502,\n  \"error\": \"mention_all: could not load the group participants; the message was not sent: websocket not connected\",\n  \"reason\": \"mention_all_lookup_failed\",\n  \"dispatched\": false,\n  \"success\": false\n}"
             }
           ]
         },
@@ -59083,7 +60070,7 @@
                 "link"
               ]
             },
-            "description": "Sends a text message containing a link, with an automatic, customized or disabled preview card.\n\n**Features:**\n- Default: the preview (title, description, image) is scraped from the URL's OpenGraph tags\n- `DisablePreview: true` sends the link as plain text without a card\n- `Preview` with `fetch_missing` omitted/false: REPLACE mode, only the fields you set are used and nothing is scraped\n- `Preview` with `fetch_missing: true`: MERGE mode, the URL is scraped first and non-empty override fields win\n- Captions, mentions, replies and forwarding via `ContextInfo`\n- `AppendLink: false` (alias `append_link`) sends `Caption` exactly as supplied, preserving spaces, line breaks and the link's position; omitted/true keeps the existing append behavior\n- With `AppendLink: false`, a nonblank `Caption` is required. When the preview is enabled, it must contain `Link` or `Preview.matched_text` literally. `Preview.matched_text` counts only when it is an http(s) URL present in the text (WhatsApp ignores plain words such as \"click here\" and drops the card); otherwise `Link` is used, and a caption without `Link` is rejected before sending\n- For an image-only card, set `Preview.image`, omit `title`/`description`, and keep `fetch_missing: false` so the website's metadata is not scraped. WhatsApp does not render a thumbnail card without a title, so whenever an image is sent without one the title falls back to the domain (without `www.`) of the effective match: `Preview.matched_text` when it is a URL found in the text, otherwise `Link`. The response's `Metadata.Title` reports the title actually sent\n\n**Rules:**\n- `Phone` and `Link` are required, and `Link` must start with `http://` or `https://`\n- `Preview.type` is checked even when `DisablePreview` is true: a value other than `image`, `video`, `none` or `placeholder` returns `400` although the rest of `Preview` would be ignored\n- A `Preview.image` that cannot be used (not an image, over its size limit, impossible to decode, or a URL that fails to download) is dropped and the link is still sent with `200`. In REPLACE mode the card goes without a thumbnail and `Metadata.Image` is empty; in MERGE mode the scraped image, if any, is kept\n- A failed auto-scrape does not fail the request either: the link is sent and `Metadata` carries whatever could be read, possibly nothing\n- A quote needs both `stanzaID` and `participant` in `ContextInfo`; either one alone returns `400`. The PascalCase `ContextInfo` is read only when it carries a `stanzaID` and `context_info` does not; otherwise it is ignored as a whole without an error, so a `participant` alone, or `mentionedJID` without `stanzaID`, sent there has no effect (no quote, no mention). Send those under `context_info`, where a `participant` alone returns `400`\n\n**Custom thumbnail (`Preview.image`):**\n- Base64 data URL (≤ 5 MB) or http(s) URL (≤ 8 MB); PNG, WebP and GIF are re-encoded to JPEG (transparency flattened on white)\n- For identical cards on mobile and Web/Desktop use a 1.91:1 landscape JPEG, ideally 1200 × 630 px (at least ~400 px on the long edge)\n- The server uploads a high-res JPEG (downscaled to 800 px) and embeds a small inline JPEG (~200 px); Web paints the inline one first\n- Square images of 200 px or less are treated as favicons (smaller card)\n",
+            "description": "Sends a text message containing a link, with an automatic, customized or disabled preview card.\n\n**Features:**\n- Default: the preview (title, description, image) is scraped from the URL's OpenGraph tags\n- `DisablePreview: true` sends the link as plain text without a card\n- `Preview` with `fetch_missing` omitted/false: REPLACE mode, only the fields you set are used and nothing is scraped\n- `Preview` with `fetch_missing: true`: MERGE mode, the URL is scraped first and non-empty override fields win\n- Captions, mentions, replies and forwarding via `ContextInfo`\n- `AppendLink: false` (alias `append_link`) sends `Caption` exactly as supplied, preserving spaces, line breaks and the link's position; omitted/true keeps the existing append behavior\n- With `AppendLink: false`, a nonblank `Caption` is required. When the preview is enabled, it must contain `Link` or `Preview.matched_text` literally. `Preview.matched_text` counts only when it is an http(s) URL present in the text (WhatsApp ignores plain words such as \"click here\" and drops the card); otherwise `Link` is used, and a caption without `Link` is rejected before sending\n- For an image-only card, set `Preview.image`, omit `title`/`description`, and keep `fetch_missing: false` so the website's metadata is not scraped. WhatsApp does not render a thumbnail card without a title, so whenever an image is sent without one the title falls back to the domain (without `www.`) of the effective match: `Preview.matched_text` when it is a URL found in the text, otherwise `Link`. The response's `Metadata.Title` reports the title actually sent\n\n**Rules:**\n- `Phone` and `Link` are required, and `Link` must start with `http://` or `https://`\n- `Preview.type` is checked even when `DisablePreview` is true: a value other than `image`, `video`, `none` or `placeholder` returns `400` although the rest of `Preview` would be ignored\n- A `Preview.image` that cannot be used (not an image, over its size limit, impossible to decode, or a URL that fails to download) is dropped and the link is still sent with `200`. In REPLACE mode the card goes without a thumbnail and `Metadata.Image` is empty; in MERGE mode the scraped image, if any, is kept\n- A failed auto-scrape does not fail the request either: the link is sent and `Metadata` carries whatever could be read, possibly nothing\n- A quote needs both `stanzaID` and `participant`, under `context_info` or `ContextInfo`; a `stanzaID` alone returns `400`, and so does a `participant` alone under `context_info`. When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`. A `participant` sent alone under `ContextInfo` is ignored without an error\n\n**Custom thumbnail (`Preview.image`):**\n- Base64 data URL (≤ 5 MB) or http(s) URL (≤ 8 MB); PNG, WebP and GIF are re-encoded to JPEG (transparency flattened on white)\n- For identical cards on mobile and Web/Desktop use a 1.91:1 landscape JPEG, ideally 1200 × 630 px (at least ~400 px on the long edge)\n- The server uploads a high-res JPEG (downscaled to 800 px) and embeds a small inline JPEG (~200 px); Web paints the inline one first\n- Square images of 200 px or less are treated as favicons (smaller card)\n",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"Phone\": \"5511999999999\",\n  \"Link\": \"https://github.com/tulir/whatsmeow\",\n  \"Caption\": \"Check out this WhatsApp library\",\n  \"Id\": \"ABCDABCD1234\"\n}",
@@ -60264,6 +61251,47 @@
                 }
               ],
               "body": "{\n  \"code\": 500,\n  \"error\": \"error sending link message: server returned error 479\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "8ec9eccc-2ed7-5275-94a1-c8d25cc7b36a",
+              "name": "502 Group participants could not be loaded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/link",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "link"
+                  ]
+                }
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 502,\n  \"error\": \"mention_all: could not load the group participants; the message was not sent: websocket not connected\",\n  \"reason\": \"mention_all_lookup_failed\",\n  \"dispatched\": false,\n  \"success\": false\n}"
             }
           ]
         },
@@ -61136,6 +62164,47 @@
                 }
               ],
               "body": "{\n  \"code\": 500,\n  \"error\": \"Error sending message: server returned error 479\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "ed3937c5-1e5a-5fb6-8725-07d73dae709a",
+              "name": "502 Group participants could not be loaded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/list",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "list"
+                  ]
+                }
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 502,\n  \"error\": \"mention_all: could not load the group participants; the message was not sent: websocket not connected\",\n  \"reason\": \"mention_all_lookup_failed\",\n  \"dispatched\": false,\n  \"success\": false\n}"
             }
           ]
         },
@@ -61168,7 +62237,7 @@
                 "location"
               ]
             },
-            "description": "Sends a static location (map pin) to a contact or group.\n\n**Accepted keys:** `Phone`, `Latitude`, `Longitude`, `Name`, `Id` (matched case-insensitively, so `latitude`/`longitude` also work), `presence`/`Presence`, `duration`/`Duration`, `number_check`/`NumberCheck`, `ContextInfo` (case-insensitive), plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone`, `Latitude` and `Longitude` are required. Coordinates are decimal degrees (numbers, not strings).\n- A coordinate equal to **exactly 0** is treated as missing (400 `missing Latitude in Payload` / `missing Longitude in Payload`), so points on the Equator or the prime meridian cannot be sent as-is.\n- `Name` is an optional label shown with the pin; there is no separate address field.\n- `Id` sets a custom message ID; otherwise one is generated.\n- `presence` (ms) shows a typing indicator and delays the HTTP response.\n- `duration` is accepted but **not applied** on this endpoint.\n- `number_check: true` verifies the number first.\n- Replies need `ContextInfo.stanzaID` + `ContextInfo.participant` together. Mentions via `mention_info`; forwarding via `forward_info.is_forwarded`.\n",
+            "description": "Sends a static location (map pin) to a contact or group.\n\n**Accepted keys:** `Phone`, `Latitude`, `Longitude`, `Name`, `Id` (matched case-insensitively, so `latitude`/`longitude` also work), `presence`/`Presence`, `duration`/`Duration`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone`, `Latitude` and `Longitude` are required. Coordinates are decimal degrees (numbers, not strings).\n- A coordinate equal to **exactly 0** is treated as missing (400 `missing Latitude in Payload` / `missing Longitude in Payload`), so points on the Equator or the prime meridian cannot be sent as-is.\n- `Name` is an optional label shown with the pin; there is no separate address field.\n- `Id` sets a custom message ID; otherwise one is generated.\n- `presence` (ms) shows a typing indicator and delays the HTTP response.\n- `duration` is accepted but **not applied** on this endpoint.\n- `number_check: true` verifies the number first.\n- Replies need `stanzaID` + `participant` together, under `context_info` or `ContextInfo`. Mentions via `context_info.mentionedJID` or `mention_info`; forwarding via `forward_info.is_forwarded`.\n- When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.\n- Mentions are sent once each: the explicit ones first, in the order given, then the group participants when everyone is mentioned. Mentioning everyone (`mention_info.mention_all` or `@all` in `mention_info.mentions`) loads the group participants first; if that fails nothing is sent (502). `context_info.mention_all` is not read on this endpoint.\n",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"Phone\": \"5511999999999\",\n  \"Latitude\": -23.561414,\n  \"Longitude\": -46.655881,\n  \"Name\": \"Example Store - Paulista Ave\"\n}",
@@ -61812,6 +62881,47 @@
                 }
               ],
               "body": "{\n  \"code\": 500,\n  \"error\": \"error sending message: server returned error 479\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "5329cb54-392a-597b-914d-07ca1932a337",
+              "name": "502 Group participants could not be loaded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/location",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "location"
+                  ]
+                }
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 502,\n  \"error\": \"mention_all: could not load the group participants; the message was not sent: websocket not connected\",\n  \"reason\": \"mention_all_lookup_failed\",\n  \"dispatched\": false,\n  \"success\": false\n}"
             }
           ]
         },
@@ -62520,6 +63630,47 @@
                 }
               ],
               "body": "{\n  \"code\": 500,\n  \"error\": \"failed to send poll: server returned error 479\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "6cb070ee-15b3-53d5-a507-5c91f3d4e0c9",
+              "name": "502 Group participants could not be loaded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/poll",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "poll"
+                  ]
+                }
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 502,\n  \"error\": \"mention_all: could not load the group participants; the message was not sent: websocket not connected\",\n  \"reason\": \"mention_all_lookup_failed\",\n  \"dispatched\": false,\n  \"success\": false\n}"
             }
           ]
         },
@@ -63854,7 +65005,7 @@
                 "sticker"
               ]
             },
-            "description": "Sends a sticker to a contact, group or channel.\n\n**Media input (`Sticker`):** a base64 data URL (`data:image/webp;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout). The detected type must be `image/jpeg`, `image/png`, `image/gif` or `image/webp` (400 `invalid sticker format. Supported: JPEG, PNG, GIF, WebP`). The file is sent **as is** (no conversion or resizing): WhatsApp clients expect a 512×512 WebP, so other formats may not render as a sticker.\n\n**Accepted keys:** `Phone`, `Sticker`, `Id`, `MimeType`, `PngThumbnail` (case-insensitive), `is_animated`/`isAnimated`/`IsAnimated` (auto-detected for animated WebP and multi-frame GIF when omitted), `audio`/`Audio`, `audio_mime_type`/`AudioMimeType`, `audio_duration`/`AudioDuration`, `presence`/`Presence`, `number_check`/`NumberCheck`, `ContextInfo` (case-insensitive), plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone` and `Sticker` are required.\n- `PngThumbnail` is a **plain base64** PNG (no `data:` prefix).\n- No `Duration`/`ViewOnce` support on this endpoint.\n- `presence` (ms) shows a typing indicator and delays the HTTP response; `number_check: true` verifies the number first.\n- Replies need `ContextInfo.stanzaID` + `ContextInfo.participant` together.\n",
+            "description": "Sends a sticker to a contact, group or channel.\n\n**Media input (`Sticker`):** a base64 data URL (`data:image/webp;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout). The detected type must be `image/jpeg`, `image/png`, `image/gif` or `image/webp` (400 `invalid sticker format. Supported: JPEG, PNG, GIF, WebP`). The file is sent **as is** (no conversion or resizing): WhatsApp clients expect a 512×512 WebP, so other formats may not render as a sticker.\n\n**Accepted keys:** `Phone`, `Sticker`, `Id`, `MimeType`, `PngThumbnail` (case-insensitive), `is_animated`/`isAnimated`/`IsAnimated` (auto-detected for animated WebP and multi-frame GIF when omitted), `audio`/`Audio`, `audio_mime_type`/`AudioMimeType`, `audio_duration`/`AudioDuration`, `presence`/`Presence`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone` and `Sticker` are required.\n- `PngThumbnail` is a **plain base64** PNG (no `data:` prefix).\n- No `Duration`/`ViewOnce` support on this endpoint.\n- `presence` (ms) shows a typing indicator and delays the HTTP response; `number_check: true` verifies the number first.\n- Replies need `stanzaID` + `participant` together, under `context_info` or `ContextInfo`. Mentions without a reply go in `context_info.mentionedJID` or in `mention_info`.\n- When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.\n- Mentions are sent once each: the explicit ones first, in the order given, then the group participants when everyone is mentioned. Mentioning everyone (`context_info.mention_all`, `mention_info.mention_all` or `@all` in `mention_info.mentions`) loads the group participants before the sticker is downloaded or uploaded; if that fails nothing is sent (502).\n",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"Phone\": \"5511999999999\",\n  \"Sticker\": \"https://example.com/stickers/thumbs-up.webp\"\n}",
@@ -64662,6 +65813,47 @@
                 }
               ],
               "body": "{\n  \"code\": 500,\n  \"error\": \"Error sending message: server returned error 479\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "d3933d4b-2dda-524f-acad-7d50fd671b71",
+              "name": "502 Group participants could not be loaded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/sticker",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "sticker"
+                  ]
+                }
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 502,\n  \"error\": \"mention_all: could not load the group participants; the message was not sent: websocket not connected\",\n  \"reason\": \"mention_all_lookup_failed\",\n  \"dispatched\": false,\n  \"success\": false\n}"
             }
           ]
         },
@@ -65297,6 +66489,47 @@
                 }
               ],
               "body": "{\n  \"code\": 500,\n  \"error\": \"error sending message: server returned error 479\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "ed788ec3-ba2a-53b6-979c-df2150b61a64",
+              "name": "502 Group participants could not be loaded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/text",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "text"
+                  ]
+                }
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 502,\n  \"error\": \"mention_all: could not load the group participants; the message was not sent: websocket not connected\",\n  \"reason\": \"mention_all_lookup_failed\",\n  \"dispatched\": false,\n  \"success\": false\n}"
             }
           ]
         },
@@ -65329,7 +66562,7 @@
                 "video"
               ]
             },
-            "description": "Sends a video to a contact, group or channel.\n\n**Media input (`Video`):** a base64 data URL (`data:video/mp4;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout). The detected type must be `video/mp4`, `video/3gpp`, `video/quicktime` or `video/x-ms-asf` (400 `invalid video format. Supported: MP4, 3GP, MOV, ASF`). For reliable playback use H.264 video with AAC audio.\n\n**Accepted keys** (either spelling): `phone`/`Phone`, `video`/`Video`, `caption`/`Caption`, `id`/`Id`, `jpeg_thumbnail`/`JPEGThumbnail`, `mime_type`/`MimeType`, `gif`/`GIF`, `presence`/`Presence`, `view_once`/`ViewOnce`, `duration`/`Duration`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone` and `Video` are required.\n- `JPEGThumbnail` is a **plain base64** JPEG (no `data:` prefix). When omitted a thumbnail is generated from the video, falling back to a generic image.\n- The length in seconds is read from MP4 files only.\n- `GIF: true` sends it as a looping GIF (videos longer than 6 s may not display as GIF).\n- `MimeType` only overrides the `mimetype` in the message; it does not bypass the format check.\n- `presence` (ms) shows a typing indicator and delays the HTTP response; `duration` is snapped to 86400, 604800 or 7776000; `number_check: true` verifies the number first.\n- Replies need `ContextInfo.stanzaID` + `ContextInfo.participant` together; with the PascalCase `ContextInfo` key the object is only applied when it has `stanzaID` (use `mention_info`/`forward_info` otherwise).\n",
+            "description": "Sends a video to a contact, group or channel.\n\n**Media input (`Video`):** a base64 data URL (`data:video/mp4;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout). The detected type must be `video/mp4`, `video/3gpp`, `video/quicktime` or `video/x-ms-asf` (400 `invalid video format. Supported: MP4, 3GP, MOV, ASF`). For reliable playback use H.264 video with AAC audio.\n\n**Accepted keys** (either spelling): `phone`/`Phone`, `video`/`Video`, `caption`/`Caption`, `id`/`Id`, `jpeg_thumbnail`/`JPEGThumbnail`, `mime_type`/`MimeType`, `gif`/`GIF`, `presence`/`Presence`, `view_once`/`ViewOnce`, `duration`/`Duration`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone` and `Video` are required.\n- `JPEGThumbnail` is a **plain base64** JPEG (no `data:` prefix). When omitted a thumbnail is generated from the video, falling back to a generic image.\n- The length in seconds is read from MP4 files only.\n- `GIF: true` sends it as a looping GIF (videos longer than 6 s may not display as GIF).\n- `MimeType` only overrides the `mimetype` in the message; it does not bypass the format check.\n- `presence` (ms) shows a typing indicator and delays the HTTP response; `duration` is snapped to 86400, 604800 or 7776000; `number_check: true` verifies the number first.\n- Replies need `stanzaID` + `participant` together, under `context_info` or `ContextInfo`. Mentions without a reply go in `mentionedJID` (either key) or in `mention_info`; forwarding in `forward_info`. When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.\n",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"Phone\": \"5511999999999\",\n  \"Video\": \"https://example.com/media/tutorial.mp4\",\n  \"Caption\": \"Step-by-step setup\"\n}",
@@ -66187,6 +67420,47 @@
                 }
               ],
               "body": "{\n  \"code\": 500,\n  \"error\": \"error sending message: server returned error 479\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "5a564499-724b-588b-9cc6-d338247f3e06",
+              "name": "502 Group participants could not be loaded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/chat/send/video",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "send",
+                    "video"
+                  ]
+                }
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 502,\n  \"error\": \"mention_all: could not load the group participants; the message was not sent: websocket not connected\",\n  \"reason\": \"mention_all_lookup_failed\",\n  \"dispatched\": false,\n  \"success\": false\n}"
             }
           ]
         }
@@ -68706,6 +69980,46 @@
               "body": "{\n  \"code\": 401,\n  \"error\": \"unauthorized\",\n  \"success\": false\n}"
             },
             {
+              "id": "089a8d68-2165-5bf5-a733-c725452b6030",
+              "name": "409 Collection out of sync with WhatsApp",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/label/chat",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "label",
+                    "chat"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"app state collection regular is out of sync with WhatsApp and is being recovered; nothing was sent, retry later\",\n  \"reason\": \"app_state_broken\",\n  \"collection\": \"regular\",\n  \"retryable\": true,\n  \"retry_after_seconds\": 42,\n  \"success\": false\n}"
+            },
+            {
               "id": "ff7a2c9d-4703-5391-85ab-7662c122b44d",
               "name": "500 No WhatsApp session for this user",
               "originalRequest": {
@@ -69586,6 +70900,46 @@
               "body": "{\n  \"code\": 401,\n  \"error\": \"unauthorized\",\n  \"success\": false\n}"
             },
             {
+              "id": "6b4f7f44-1f66-576f-ae29-1e62508c3daa",
+              "name": "409 Collection out of sync with WhatsApp",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/label/manage",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "label",
+                    "manage"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"app state collection regular is out of sync with WhatsApp and is being recovered; nothing was sent, retry later\",\n  \"reason\": \"app_state_broken\",\n  \"collection\": \"regular\",\n  \"retryable\": true,\n  \"retry_after_seconds\": 42,\n  \"success\": false\n}"
+            },
+            {
               "id": "c251b005-210e-5e50-9ac2-7fe9400f33fa",
               "name": "500 No WhatsApp session for this user",
               "originalRequest": {
@@ -69955,6 +71309,46 @@
                 }
               ],
               "body": "{\n  \"code\": 401,\n  \"error\": \"unauthorized\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "e1cad978-1428-551c-aea7-0d32b822d637",
+              "name": "409 Collection out of sync with WhatsApp",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/label/message",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "label",
+                    "message"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"app state collection regular is out of sync with WhatsApp and is being recovered; nothing was sent, retry later\",\n  \"reason\": \"app_state_broken\",\n  \"collection\": \"regular\",\n  \"retryable\": true,\n  \"retry_after_seconds\": 42,\n  \"success\": false\n}"
             },
             {
               "id": "f020ab55-affc-5f10-8ea4-396dbfc845ae",
@@ -178241,7 +179635,7 @@
                 "config"
               ]
             },
-            "description": "Saves the native calls engine configuration for this instance. `callRecord` applies to the running engine\nimmediately: the next answered call records (or not), and `POST /call/record/start` follows it. A recording\nalready in progress is not cut. Every other field is read when the WhatsApp session connects, so reconnect\nthe instance (`POST /session/disconnect` then `POST /session/connect`) for those to apply.\n\n**Rules:**\n- This is a full replace, not a merge: an omitted `callsEnabled` or `callRecord` is saved as `false`, and an omitted `callSttUrl`, `callLlmUrl`, `callTtsUrl`, `callSystemPrompt` or `callGreeting` is cleared.\n- `callProviderToken` is the only field kept when omitted; send a new value to replace it.\n- `callInboundMode` defaults to `webhook` when empty and must be `manual`, `bot`, `ivr`, `ai`, `webhook` or `reject` (**400** otherwise).\n- `bot`, `ivr` and `ai` are accepted but the voice-agent is not available in this build: inbound calls in those modes are rejected by the engine.\n- The request body is an object; send `{}` to reset everything except the provider token.\n\n**Inbound modes:**\n- `webhook`: the engine answers and reports the lifecycle (and the recording when `callRecord` is on) through webhooks.\n- `manual`: the call rings; your application answers with `POST /call/answer` and drives media through the API and streams.\n- `reject`: the engine is not started at all, even with `callsEnabled: true`; every engine endpoint (`/call/dial`, `/call/status`, streams...) then answers **409**.\n",
+            "description": "Saves the native calls engine configuration for this instance. `callRecord` applies to the running engine\nimmediately: the next answered call records (or not), and `POST /call/record/start` follows it. A recording\nalready in progress is not cut. Every other field is read when the WhatsApp session connects, so reconnect\nthe instance (`POST /session/disconnect` then `POST /session/connect`) for those to apply.\n\n**Rules:**\n- This is a full replace, not a merge: an omitted `callsEnabled` or `callRecord` is saved as `false`, and an omitted `callSttUrl`, `callLlmUrl`, `callTtsUrl`, `callSystemPrompt` or `callGreeting` is cleared.\n- `callProviderToken` is the only field kept when omitted; send a new value to replace it.\n- `callInboundMode` defaults to `webhook` when empty and must be `manual`, `passive`, `bot`, `ivr`, `ai`, `webhook` or `reject` (**400** otherwise).\n- `passive` keeps the engine attached for outbound calls (`POST /call/dial`) and for the raw `CallOffer`/`CallAccept`/`CallTerminate` webhooks, but the engine refuses every inbound offer before engaging it: no `<preaccept>`, no relay-latency answer, no media. Use it when inbound calls belong to the primary device.\n- `bot`, `ivr` and `ai` are accepted but the voice-agent is not available in this build: inbound calls in those modes are rejected by the engine.\n- The request body is an object; send `{}` to reset everything except the provider token.\n\n**Inbound modes:**\n- `webhook`: the engine answers and reports the lifecycle (and the recording when `callRecord` is on) through webhooks.\n- `manual`: the call rings; your application answers with `POST /call/answer` and drives media through the API and streams.\n- `reject`: the engine is not started at all, even with `callsEnabled: true`; every engine endpoint (`/call/dial`, `/call/status`, streams...) then answers **409**.\n",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"callsEnabled\": true,\n  \"callInboundMode\": \"webhook\",\n  \"callRecord\": true\n}",
@@ -178518,7 +179912,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"code\": 400,\n  \"error\": \"invalid call_inbound_mode: must be manual, bot, ivr, ai, webhook, or reject\",\n  \"success\": false\n}"
+              "body": "{\n  \"code\": 400,\n  \"error\": \"invalid call_inbound_mode: must be manual, passive, bot, ivr, ai, webhook, or reject\",\n  \"success\": false\n}"
             },
             {
               "id": "52821d41-f2eb-506b-8820-14e10fd1de65",
