@@ -1,7 +1,7 @@
 {
   "info": {
-    "_postman_id": "1cc2f074-862d-5aa3-9643-80e072e466d1",
-    "name": "ZUCKZAPGO v2.7.4",
+    "_postman_id": "d5a85d6f-e600-586d-81a6-c2001815ef2b",
+    "name": "ZUCKZAPGO v2.7.5",
     "description": "ZUCKZAPGO implements a multi user and multi device REST API for WhatsApp.\n\n<h2>Authentication</h2><ul><li>Standard Endpoints: Include the token header with a valid user token (matches tokens stored in the users database table).</li><li>Admin Endpoints: Use the Authorization header with the admin token (set in .env as ZUCKZAPGO_ADMIN_TOKEN).</li></ul><h2>Admin Setup:</h2>You can manage users and do some tests by using the builtin dashboard [here](/dashboard).<h3>Add a Sample User via API</h3>Run this command to create a test user:<pre><code>curl -X POST http://localhost:8080/admin/users \\ \n-H \"Authorization: $ZUCKZAPGO_ADMIN_TOKEN\" \\ \n-H \"Content-Type: application/json\" \\ \n-d '{\"name\": \"John\", \"token\": \"Z1234ABCCXD\"}' </code> </pre>\n\n<h2>Webhook Configuration</h2>To receive WhatsApp messages:<ul><li>Host your own server (to process incoming messages).</li><li>Set its URL as the webhook via the [webhook](#Webhook) API call.</li></ul><h2>Phone number format:</h2><ul><li>Required: Country code (e.g. <b>5491155553934</b> for Argentina</li><li>Do not prefix with a plus sign (+), as natively whatsapp requires no plus sign prefix.</li></ul>\n\n<h2>Global Dispatcher Flags &amp; API Echo</h2><p>Configure tenant-level skips for the shared dispatcher via <code>/session/globaltransports/config</code> and toggle <code>Info.IsFromAPI</code> emission through <code>/session/echo/api</code>. Both flows are surfaced in the dashboard and Postman collection.</p>\n\n<h2>📞 Calls — LLM build guide</h2><p>Building a WhatsApp <b>voice or video call</b> integration? Open <a href=\"/api/llm.txt\" target=\"_blank\" rel=\"noopener\"><b>llm.txt</b></a> — a complete, self-contained spec you can paste into any LLM (Claude, GPT, Gemini, …) to generate a perfect calls integration (REST control + bidirectional PCM audio over WebSocket + bidirectional H.264 video over WebSocket + passkey pairing appendix). It also surfaces as the external-docs link on the <code>Call</code> tag below.</p>\n\n<h2>📱 Native mobile egress — operator and LLM guides</h2><p>Provision a fail-closed, TCP-only Tailscale exit route per session with <code>POST /session/network-route</code>, inspect it with <code>GET /session/network-route</code>, and — when a route cannot converge and is holding the session offline — remove it with <code>DELETE /session/network-route</code>, an explicit operator action that returns the session to legacy proxy or direct egress. Read the <a href=\"/docs/network-route.md\" target=\"_blank\" rel=\"noopener\">operator guide</a> or paste <a href=\"/api/network-route-llm.txt\" target=\"_blank\" rel=\"noopener\"><b>network-route-llm.txt</b></a> into an LLM for the complete integration contract. Auth keys are write-only and must never be persisted, returned, or logged.</p>\n\n<h2>🔌 Connector — embeddable pairing widget</h2><p>Embed WhatsApp pairing (QR, phone code, or passkey) in any app with one <code>&lt;script&gt;</code> — without ever exposing the real instance token to the browser. Your backend mints a short-lived ephemeral token via <code>POST /session/connector/token</code>; the browser runs <code>ZZ.connector.open({ token })</code> against the <b>Connector</b> tag's <code>/connector/*</code> routes. Paste-into-any-LLM guide: <a href=\"/api/connector-llm.txt\" target=\"_blank\" rel=\"noopener\"><b>connector-llm.txt</b></a>. Full docs hub for API users &amp; LLMs: <a href=\"/docs\" target=\"_blank\" rel=\"noopener\">/docs</a>.</p>\n\nGenerated from static/api/spec.yml (OpenAPI 3.0.0).\n\n**Variables:** set `base_url`, `api_token` (user token, sent as the `token` header) and `admin_token` (sent as the `Authorization` header on admin routes). Path variables are prefilled with documentation examples.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -66562,7 +66562,7 @@
                 "video"
               ]
             },
-            "description": "Sends a video to a contact, group or channel.\n\n**Media input (`Video`):** a base64 data URL (`data:video/mp4;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout). The detected type must be `video/mp4`, `video/3gpp`, `video/quicktime` or `video/x-ms-asf` (400 `invalid video format. Supported: MP4, 3GP, MOV, ASF`). For reliable playback use H.264 video with AAC audio.\n\n**Accepted keys** (either spelling): `phone`/`Phone`, `video`/`Video`, `caption`/`Caption`, `id`/`Id`, `jpeg_thumbnail`/`JPEGThumbnail`, `mime_type`/`MimeType`, `gif`/`GIF`, `presence`/`Presence`, `view_once`/`ViewOnce`, `duration`/`Duration`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone` and `Video` are required.\n- `JPEGThumbnail` is a **plain base64** JPEG (no `data:` prefix). When omitted a thumbnail is generated from the video, falling back to a generic image.\n- The length in seconds is read from MP4 files only.\n- `GIF: true` sends it as a looping GIF (videos longer than 6 s may not display as GIF).\n- `MimeType` only overrides the `mimetype` in the message; it does not bypass the format check.\n- `presence` (ms) shows a typing indicator and delays the HTTP response; `duration` is snapped to 86400, 604800 or 7776000; `number_check: true` verifies the number first.\n- Replies need `stanzaID` + `participant` together, under `context_info` or `ContextInfo`. Mentions without a reply go in `mentionedJID` (either key) or in `mention_info`; forwarding in `forward_info`. When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.\n",
+            "description": "Sends a video to a contact, group or channel.\n\n**Media input (`Video`):** a base64 data URL (`data:video/mp4;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout). The detected type must be `video/mp4` or `video/3gpp` (400 `invalid video format. Supported: MP4, 3GP (convert MOV/ASF to MP4 H.264/AAC before sending)`). For reliable playback use H.264 video with AAC audio.\n\n**Accepted keys** (either spelling): `phone`/`Phone`, `video`/`Video`, `caption`/`Caption`, `id`/`Id`, `jpeg_thumbnail`/`JPEGThumbnail`, `mime_type`/`MimeType`, `gif`/`GIF`, `presence`/`Presence`, `view_once`/`ViewOnce`, `duration`/`Duration`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.\n\n**Rules:**\n- `Phone` and `Video` are required.\n- `JPEGThumbnail` is a **plain base64** JPEG (no `data:` prefix). When omitted a thumbnail is generated from the video, falling back to a generic image.\n- The length in seconds is read from MP4 files only.\n- `GIF: true` sends it as a looping GIF (videos longer than 6 s may not display as GIF).\n- `MimeType` only overrides the `mimetype` in the message; it does not bypass the format check.\n- `presence` (ms) shows a typing indicator and delays the HTTP response; `duration` is snapped to 86400, 604800 or 7776000; `number_check: true` verifies the number first.\n- Replies need `stanzaID` + `participant` together, under `context_info` or `ContextInfo`. Mentions without a reply go in `mentionedJID` (either key) or in `mention_info`; forwarding in `forward_info`. When both `context_info` and `ContextInfo` are sent they are merged field by field and a field set in `context_info` wins; the reply (`stanzaID`, `participant`, `quotedMessage`, `remoteJID`) is taken whole from the key that has the `stanzaID` (`context_info` first), and a `ContextInfo` without `stanzaID` only adds `mentionedJID` and `groupMentions`.\n",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"Phone\": \"5511999999999\",\n  \"Video\": \"https://example.com/media/tutorial.mp4\",\n  \"Caption\": \"Step-by-step setup\"\n}",
@@ -66968,7 +66968,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"code\": 400,\n  \"error\": \"invalid video format. Supported: MP4, 3GP, MOV, ASF\",\n  \"success\": false\n}"
+              "body": "{\n  \"code\": 400,\n  \"error\": \"invalid video format. Supported: MP4, 3GP (convert MOV/ASF to MP4 H.264/AAC before sending)\",\n  \"success\": false\n}"
             },
             {
               "id": "b6770b8f-451a-5fd8-bec3-110bd874b5e8",
@@ -180104,7 +180104,7 @@
                 "dial"
               ]
             },
-            "description": "Places an outbound voice or video call to one person with the native calls engine (WebRTC with Opus audio\nand H.264 video) and returns the engine `callId` used by every other control endpoint and stream.\n\n**Target formats:**\n- Digits with country code and no `+` (for example `5511988888888`): resolved to the callee's LID before dialing.\n- Phone JID (`5511988888888@s.whatsapp.net`) or LID (`123456789012345@lid`): anything containing `@` is used as given.\n\n**Rules:**\n- `phone` is required; `video: true` offers H.264 video, otherwise the call is voice only.\n- A plain number is resolved first because the typed number is not always the canonical one (many Brazilian mobiles are stored without the ninth digit). If the lookup fails, dialing is still attempted with the input.\n- A group JID (`@g.us`) is not a valid target; use `/call/group/dial-by-id` or `/call/group/dial`.\n- Works in every inbound mode except `reject` (which keeps the engine off) once the engine is running; **409** otherwise.\n- The call's lifecycle is reported by the `call.offer`, `call.accept` and `call.terminate` webhooks; with `callRecord` on, the call is recorded once connected.\n",
+            "description": "Places an outbound voice or video call to one person with the native calls engine (WebRTC with Opus audio\nand H.264 video) and returns the engine `callId` used by every other control endpoint and stream.\n\n**Target formats:**\n- Digits with country code and no `+` (for example `5511988888888`): resolved to the callee's LID before dialing.\n- Phone JID (`5511988888888@s.whatsapp.net`) or LID (`123456789012345@lid`): anything containing `@` is used as given.\n\n**Rules:**\n- `phone` is required; `video: true` offers H.264 video, otherwise the call is voice only.\n- A plain number is resolved first because the typed number is not always the canonical one (many Brazilian mobiles are stored without the ninth digit). If the lookup fails, dialing is still attempted with the input.\n- A group JID (`@g.us`) is not a valid target; use `/call/group/dial-by-id` or `/call/group/dial`.\n- Setup expires 90 seconds after the initial offer if media has not become active. The termination event carries `timeout`. The timer stops on activation.\n- A pending or active outbound call reserves its resolved destination for this session. A second attempt returns **409** with `outbound_call_in_progress`. Retry after the first call ends.\n- Works in every inbound mode except `reject` (which keeps the engine off) once the engine is running; **409** otherwise.\n- The call's lifecycle is reported by the `call.offer`, `call.accept` and `call.terminate` webhooks; with `callRecord` on, the call is recorded once connected.\n",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"phone\": \"5511988888888\"\n}",
@@ -180373,6 +180373,46 @@
                 }
               ],
               "body": "{\n  \"code\": 403,\n  \"error\": \"Calls require an Enterprise license\",\n  \"error_code\": \"calls_enterprise_required\",\n  \"success\": false\n}"
+            },
+            {
+              "id": "8dd5281d-6849-5946-be71-c6f98cb865fd",
+              "name": "409 Duplicate destination in this session",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "token",
+                    "value": "{{api_token}}",
+                    "type": "text",
+                    "description": "User token of the WhatsApp instance."
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/call/dial",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "call",
+                    "dial"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 409,\n  \"error\": \"outbound_call_in_progress\",\n  \"success\": false\n}"
             },
             {
               "id": "fcd01fec-9654-5cbe-8ad7-7c80d9e763db",
@@ -182642,7 +182682,7 @@
                 "initiate"
               ]
             },
-            "description": "Legacy route. By default it keeps its original contract and answers **501** `make_call_not_implemented` for any body,\nwithout dialing. Place outbound 1:1 calls with `POST /call/dial`.\n\n**Rules:**\n- Default: always **501**. The legacy envelope carries `data.error` = `make_call_not_implemented`, `data.reason` pointing to `/call/dial`, and `success: true` (unchanged legacy flag).\n- Opt-in: when the instance sets `GLOBAL_CALL_INITIATE_DIAL_ALIAS=true`, this route becomes an exact alias of `POST /call/dial` (same request, response and errors: `phone` required, `video` optional, **409** without the calls engine, **502** when the call cannot be placed).\n- A group JID is not a valid target; use `/call/group/dial-by-id` for groups.\n",
+            "description": "Legacy route. By default it keeps its original contract and answers **501** `make_call_not_implemented` for any body,\nwithout dialing. Place outbound 1:1 calls with `POST /call/dial`.\n\n**Rules:**\n- Default: always **501**. The legacy envelope carries `data.error` = `make_call_not_implemented`, `data.reason` pointing to `/call/dial`, and `success: true` (unchanged legacy flag).\n- Opt-in: when the instance sets `GLOBAL_CALL_INITIATE_DIAL_ALIAS=true`, this route becomes an exact alias of `POST /call/dial` (same request, response and errors: `phone` required, `video` optional, **409** without the calls engine or for a duplicate outbound call, **502** when the call cannot be placed).\n- A group JID is not a valid target; use `/call/group/dial-by-id` for groups.\n",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"phone\": \"5511988888888\"\n}",
