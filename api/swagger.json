@@ -3841,7 +3841,7 @@
         },
         "/call/dial": {
             "post": {
-                "description": "Originate an outbound native call. phone accepts E.164 digits (no +), a phone JID, or a @lid — anything carrying an explicit @ is used as given. A plain number is resolved to the callee's LID first, which is what makes a Brazilian mobile typed WITH the ninth digit work even though WhatsApp stores many of them without it. Set video to place a video call (H.264). Returns 502 if the peer is unreachable.",
+                "description": "Originate an outbound native call. phone accepts E.164 digits (no +), a phone JID, or a @lid — anything carrying an explicit @ is used as given. A plain number is resolved to the callee's LID first, which is what makes a Brazilian mobile typed WITH the ninth digit work even though WhatsApp stores many of them without it. Set video to place a video call (H.264). Setup expires after 90 seconds without media. Returns 409 outbound_call_in_progress for a second call to the same resolved peer in this session and 502 if the peer is unreachable.",
                 "consumes": [
                     "application/json"
                 ],
@@ -6644,7 +6644,7 @@
         },
         "/chat/send/video": {
             "post": {
-                "description": "Send a video message to a WhatsApp contact or group. Supports MP4, AVI, MOV, and other common video formats. Videos can be sent as base64 data URLs or HTTP(S) URLs. Features include captions, view-once messages, mentions, replies, forwarding, and ephemeral messages. Large videos are automatically optimized for WhatsApp delivery.",
+                "description": "Send a video message to a WhatsApp contact or group. Supports MP4 and 3GP video formats (convert MOV/ASF to MP4 H.264/AAC before sending). Videos can be sent as base64 data URLs or HTTP(S) URLs. Features include captions, view-once messages, mentions, replies, forwarding, and ephemeral messages.",
                 "consumes": [
                     "application/json"
                 ],

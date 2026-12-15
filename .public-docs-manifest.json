@@ -6,9 +6,9 @@
     "api/events-llm.txt": "b0e6515375814309b1ce9590137a89abf773ab3bf97cbeb85e7d42d0bd01801e",
     "api/llm.txt": "917ce6f90880892e554388ee7c619838140d5d85dbd4d3baecbd1a1cf7ec6c00",
     "api/network-route-llm.txt": "ba3ba6a04f7e06154a2a0ffe5922affbd1919b57ba3e44b885aaaeb78a5d976d",
-    "api/spec.yml": "2a0b67f4f50d4676add2e9451f1ae2cfb5b57410acf991f6ff5f2bf6e6d9be28",
-    "api/swagger.json": "626d4fb908f86c805aee38920a754c5dd6d6af88edff925f7e3122f880ea14fa",
-    "api/swagger.yaml": "8303921987b09e52b3cf915389a750311639b5f246e071295829017a203d9e0c",
+    "api/spec.yml": "03be31640053bd92b536b18b85fe78b66159469ce5c68a944e17c1f85183623c",
+    "api/swagger.json": "016cf7b04916e1d0901d98a986e34a2570a9435f3a7db1dd70d04d26956d9690",
+    "api/swagger.yaml": "0f245770046b7715ca9a8c2ee4be94255eaed274ca30f0a79903c7f23076906c",
     "docs/CONFIGURATION.md": "6eeb6a31407be89fc708dd5fc55e106a6c606701802448eba4f49b41c7986f0f",
     "docs/INDEX.md": "0ff1a2cb65f1d8666474e25621236573a50999dbd2bbad62dd64c612b2ba88ca",
     "docs/INSTALL.md": "d4f10988ce68f0765354d380b280bf14dfa2e95a049aa1c288093f5b86f55b67",
@@ -29,6 +29,6 @@
   },
   "public_repository": "guilhermejansen/use-zuckzapgo",
   "schema": 1,
-  "source_commit": "d4004db3bffc99d843f0cb0b7a0c128c40064a55",
+  "source_commit": "dbf85a7a5c5514998626819cc7c4801fdec6e94f",
   "version": "2.7.4"
 }

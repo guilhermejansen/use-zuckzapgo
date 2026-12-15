@@ -12877,7 +12877,7 @@ paths:
       description: |
         Sends a video to a contact, group or channel.
 
-        **Media input (`Video`):** a base64 data URL (`data:video/mp4;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout). The detected type must be `video/mp4`, `video/3gpp`, `video/quicktime` or `video/x-ms-asf` (400 `invalid video format. Supported: MP4, 3GP, MOV, ASF`). For reliable playback use H.264 video with AAC audio.
+        **Media input (`Video`):** a base64 data URL (`data:video/mp4;base64,...`) or an `http://`/`https://` URL downloaded server-side (30 s timeout). The detected type must be `video/mp4` or `video/3gpp` (400 `invalid video format. Supported: MP4, 3GP (convert MOV/ASF to MP4 H.264/AAC before sending)`). For reliable playback use H.264 video with AAC audio.
 
         **Accepted keys** (either spelling): `phone`/`Phone`, `video`/`Video`, `caption`/`Caption`, `id`/`Id`, `jpeg_thumbnail`/`JPEGThumbnail`, `mime_type`/`MimeType`, `gif`/`GIF`, `presence`/`Presence`, `view_once`/`ViewOnce`, `duration`/`Duration`, `number_check`/`NumberCheck`, `context_info`/`ContextInfo`, plus `mention_info`, `forward_info` and `EchoApi`/`echoApi`/`echo_api`.
 
@@ -12965,7 +12965,7 @@ paths:
             - `could not decode Payload`
             - `missing Phone in Payload`
             - `missing Video in Payload`
-            - `invalid video format. Supported: MP4, 3GP, MOV, ASF`
+            - `invalid video format. Supported: MP4, 3GP (convert MOV/ASF to MP4 H.264/AAC before sending)`
             - `invalid media input: must be either base64 data URL or HTTP(S) URL`
             - `could not decode base64 data:` followed by the base64 decoding error
             - `HTTP error 404 when downloading from URL`
@@ -13006,7 +13006,7 @@ paths:
                   summary: Unsupported video type
                   value:
                     code: 400
-                    error: "invalid video format. Supported: MP4, 3GP, MOV, ASF"
+                    error: "invalid video format. Supported: MP4, 3GP (convert MOV/ASF to MP4 H.264/AAC before sending)"
                     success: false
                 media_is_neither_data_url_nor_http_s_url:
                   summary: Media is neither data URL nor HTTP(S) URL
@@ -26362,7 +26362,7 @@ paths:
 
         **Rules:**
         - Default: always **501**. The legacy envelope carries `data.error` = `make_call_not_implemented`, `data.reason` pointing to `/call/dial`, and `success: true` (unchanged legacy flag).
-        - Opt-in: when the instance sets `GLOBAL_CALL_INITIATE_DIAL_ALIAS=true`, this route becomes an exact alias of `POST /call/dial` (same request, response and errors: `phone` required, `video` optional, **409** without the calls engine, **502** when the call cannot be placed).
+        - Opt-in: when the instance sets `GLOBAL_CALL_INITIATE_DIAL_ALIAS=true`, this route becomes an exact alias of `POST /call/dial` (same request, response and errors: `phone` required, `video` optional, **409** without the calls engine or for a duplicate outbound call, **502** when the call cannot be placed).
         - A group JID is not a valid target; use `/call/group/dial-by-id` for groups.
       security:
         - ApiKeyAuth: []
@@ -26893,6 +26893,8 @@ paths:
         - `phone` is required; `video: true` offers H.264 video, otherwise the call is voice only.
         - A plain number is resolved first because the typed number is not always the canonical one (many Brazilian mobiles are stored without the ninth digit). If the lookup fails, dialing is still attempted with the input.
         - A group JID (`@g.us`) is not a valid target; use `/call/group/dial-by-id` or `/call/group/dial`.
+        - Setup expires 90 seconds after the initial offer if media has not become active. The termination event carries `timeout`. The timer stops on activation.
+        - A pending or active outbound call reserves its resolved destination for this session. A second attempt returns **409** with `outbound_call_in_progress`. Retry after the first call ends.
         - Works in every inbound mode except `reject` (which keeps the engine off) once the engine is running; **409** otherwise.
         - The call's lifecycle is reported by the `call.offer`, `call.accept` and `call.terminate` webhooks; with `callRecord` on, the call is recorded once connected.
       security:
@@ -26971,12 +26973,18 @@ paths:
                 error_code: calls_enterprise_required
                 success: false
         "409":
-          description: "Conflict: the native calls engine is not running for this instance, or the network route blocks calls."
+          description: "The engine is unavailable, the route blocks calls or the session already has an outbound call to this destination."
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
               examples:
+                outbound_call_in_progress:
+                  summary: Duplicate destination in this session
+                  value:
+                    code: 409
+                    error: outbound_call_in_progress
+                    success: false
                 engine_not_enabled:
                   summary: Calls engine not enabled
                   value:
@@ -63756,7 +63764,7 @@ components:
         MimeType:
           type: string
           example: video/mp4
-          description: Optional MIME type override (video/mp4, video/3gpp, video/quicktime, video/x-ms-asf) (accepts both 'mimetype' and 'MimeType' for compatibility)
+          description: Optional MIME type override (video/mp4, video/3gpp) (accepts both 'mimetype' and 'MimeType' for compatibility)
         JPEGThumbnail:
           type: string
           format: byte
